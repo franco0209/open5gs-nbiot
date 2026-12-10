@@ -173,6 +173,15 @@ static int mme_s6a_subscription_data_from_avp(struct avp *avp,
         *subdatamask = (*subdatamask | OGS_DIAM_S6A_SUBDATA_NAM);
     }
 
+    /* AVP: 'Access-Restriction-Data'(1426), TS 29.272 7.3.31 (R8: bit NB-IoT not allowed) */
+    ret = fd_avp_search_avp(avp, ogs_diam_s6a_access_restriction_data, &avpch1);
+    ogs_assert(ret == 0);
+    if (avpch1) {
+        ret = fd_msg_avp_hdr(avpch1, &hdr);
+        ogs_assert(ret == 0);
+        subscription_data->access_restriction_data = hdr->avp_value->u32;
+    }
+
     /* AVP: '3GPP-Charging-Characteristics'(13)
      * For GGSN, it contains the charging characteristics for
      * this PDP Context received in the Create PDP Context

@@ -93,6 +93,16 @@ uint8_t mme_s6a_handle_ula(
         return emm_cause_from_diameter(s6a_message->err, s6a_message->exp_err);
     }
 
+    /* R8: el abonado no puede usar NB-IoT (Access-Restriction-Data, TS 29.272) y entra por un eNB marcado NB-IoT.
+     * Se rechaza igual que cuando el HSS contesta RAT-NOT-ALLOWED. */
+    if (mme_ue_is_nbiot(mme_ue) &&
+        (subscription_data->access_restriction_data &
+         OGS_ACCESS_RESTRICTION_NB_IOT_NOT_ALLOWED)) {
+        uint32_t exp_err = OGS_DIAM_S6A_ERROR_RAT_NOT_ALLOWED;
+        ogs_warn("[%s] NB-IoT not allowed by subscription", mme_ue->imsi_bcd);
+        return emm_cause_from_diameter(NULL, &exp_err);
+    }
+
     ogs_assert(subscription_data->num_of_slice == 1);
     slice_data = &subscription_data->slice[0];
 
