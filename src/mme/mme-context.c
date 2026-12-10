@@ -2501,6 +2501,8 @@ int mme_context_parse_config(void)
                                             (uint32_t)strtoul(v, NULL, 0);
                             } while (ogs_yaml_iter_type(&id_array) ==
                                     YAML_SEQUENCE_NODE);
+                        } else if (!strcmp(nb_key, "s1u_data")) {
+                            self.nbiot.s1u_data = ogs_yaml_iter_bool(&nb_iter);
                         } else
                             ogs_warn("unknown key `%s`", nb_key);
                     }

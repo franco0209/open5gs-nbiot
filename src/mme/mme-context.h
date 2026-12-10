@@ -178,6 +178,7 @@ typedef struct mme_context_s {
     struct {
         int num_enb_id;
         uint32_t enb_id[16];
+        bool s1u_data;      /* R4: anunciar "S1-U data transfer" (TS 24.301 9.9.3.12A) a UE en NB-S1 */
     } nbiot;
 } mme_context_t;
 

@@ -231,6 +231,9 @@ ogs_pkbuf_t *emm_build_attach_accept(
     }
     eps_network_feature_support->ims_voice_over_ps_session_in_s1_mode = 1;
     eps_network_feature_support->extended_protocol_configuration_options = 1;
+    /* R4: S1-U data transfer para UE en NB-S1 si esta configurado (apagado por defecto) */
+    if (mme_self()->nbiot.s1u_data && mme_ue_is_nbiot(mme_ue))
+        eps_network_feature_support->s1_u_data_transfer = 1;
 
     if (MME_NEXT_P_TMSI_IS_AVAILABLE(mme_ue)) {
         ogs_assert(mme_ue->csmap);
@@ -696,6 +699,8 @@ ogs_pkbuf_t *emm_build_tau_accept(mme_ue_t *mme_ue)
         ims_voice_over_ps_session_in_s1_mode = 1;
     tau_accept->eps_network_feature_support.
         extended_protocol_configuration_options = 1;
+    if (mme_self()->nbiot.s1u_data && mme_ue_is_nbiot(mme_ue))
+        tau_accept->eps_network_feature_support.s1_u_data_transfer = 1;
 
     return nas_eps_security_encode(mme_ue, &message);
 }
