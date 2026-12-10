@@ -27,7 +27,7 @@ bearers, and applying the extended DRX cycle to RAN paging.
 | R3 | NB-S1 NAS timers: +240 s for T3422/T3450/T3460/T3470, +180 s for T3489 (TS 24.301 §4.7) | Implemented. Measured on T3450, T3460, T3470 and T3489. T3422 not measured (needs a network-initiated detach, which the lab cannot trigger). T3413 intentionally unchanged (table 10.2.2, NOTE 8: network dependent) |
 | R4 | Optionally announce *S1-U data transfer* in EPS network feature support (`mme.nbiot.s1u_data`) | Implemented, off by default. Whether a real module needs it is **unverified** |
 | R5 | PSM: negotiate T3324 and extended T3412 in Attach and TAU (`mme.psm.enabled`) | Implemented, tested (Attach, TAU, reachability timer) |
-| R6 | Do not page a UE whose T3324 has expired | Implemented, tested |
+| R6 | Do not page a UE whose T3324 has expired | Implemented, tested (also: reachable again after TAU or Service Request; T3324 in decihours) |
 | R7 | eDRX: negotiate Extended DRX parameters in Attach and TAU (`mme.edrx.enabled`) | NAS negotiation only; the cycle is not applied to paging |
 | R8 | Reject NB-IoT access for subscribers with *NB-IoT not allowed* (Access-Restriction-Data) | Implemented, tested for Attach and for TAU with a valid NAS security context (the restriction is kept from the last ULA) |
 | R9 | NB-S1 mode: deny network-initiated dedicated bearers (TS 24.301 §5.5.1.1) | Implemented, tested (Create Bearer Request answered with *Denied in RAT*) |
@@ -77,11 +77,11 @@ Limits of that evidence:
 
 - A stock SMF rejects RAT type 8 (`Unknown RAT Type [8]`); this fork's SMF change is required
   for R2.
-- The EMM cause used by R8 is the one Open5GS already uses for `RAT_NOT_ALLOWED`; it has not
-  been cross-checked against TS 29.272 Annex A.
-- A very fast re-attach of the same IMSI while the previous session is still being deleted was
-  seen to fail in the test bench (GTP timeout). It was observed with this fork; whether stock
-  v2.7.5 behaves the same was not investigated.
+- R8 rejects with EMM cause #13, one of the three causes TS 29.272 Annex A allows for
+  `DIAMETER_ERROR_RAT_NOT_ALLOWED` (#15, #13 or #12, operator's choice).
+- A re-attach of the same IMSI a few milliseconds after a Detach, while the previous session is
+  still being deleted, is released by the MME (GTP timeout ~7 s later). This also happens on stock
+  v2.7.5 (10 out of 10 runs); it is not introduced by this fork.
 
 ## License
 
