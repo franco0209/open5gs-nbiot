@@ -63,7 +63,7 @@ upstream), and the fork with the option on.
 Limits of that evidence:
 
 - The UE is an emulated LTE UE, not an NB-IoT module. No real NB-IoT hardware was used.
-- The test bench is not part of this repository yet.
+- The test bench lives in the lab repository: https://github.com/franco0209/Narrowcast-NB/tree/docs/fork-mme-requisitos/conformance
 - T3422 and the Gy RAT type were not measured; see the table above.
 
 ## Known limitations
@@ -72,6 +72,9 @@ Limits of that evidence:
   mandatory for the network in NB-S1 mode; this fork does not implement it yet. A test with the
   OAI NB-IoT eNB (fake radio) showed that it carries a NAS-only connection end to end (uplink NAS,
   downlink NAS and release without Initial Context Setup), so the remaining work is mainly in the core.
+- The OAI `develop-nb-iot` eNB used in the lab does not handle the S1AP Paging message (its handler is
+  empty), so with that eNB an idle device does not receive downlink data even though the MME pages it
+  correctly. R6 was verified with an emulated eNB.
 - R9 rejects a dedicated bearer with Open5GS's generic GTP error message (cause only); the SMF logs
   `No Bearer` on receipt but keeps working. Including the bearer context with the cause would be cleaner.
 
