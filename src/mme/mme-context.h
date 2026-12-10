@@ -566,6 +566,8 @@ struct mme_ue_s {
         bool t3412_ext_granted;
         ogs_time_t idle_since; /* instante en que el UE paso a ECM-IDLE (0 = no inactivo) */
     } psm;
+    /* R8: Access-Restriction-Data del ultimo ULA; se conserva para el TAU, que no siempre consulta al HSS */
+    uint32_t access_restriction_data;
     /* eDRX: lo pedido por el UE en el ultimo Attach/TAU y lo concedido */
     struct {
         bool req;

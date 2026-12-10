@@ -28,6 +28,7 @@ extern "C" {
 
 uint8_t mme_s6a_handle_aia(
         mme_ue_t *mme_ue, ogs_diam_s6a_message_t *s6a_message);
+uint8_t mme_s6a_nbiot_restriction_cause(mme_ue_t *mme_ue);
 uint8_t mme_s6a_handle_ula(
         mme_ue_t *mme_ue, ogs_diam_s6a_message_t *s6a_message);
 uint8_t mme_s6a_handle_pua(

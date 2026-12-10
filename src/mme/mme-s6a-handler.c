@@ -73,6 +73,20 @@ uint8_t mme_s6a_handle_aia(
     return OGS_NAS_EMM_CAUSE_REQUEST_ACCEPTED;
 }
 
+/* R8: causa EMM si el UE entra por un eNB NB-IoT y su suscripcion lo prohibe; REQUEST_ACCEPTED si no */
+uint8_t mme_s6a_nbiot_restriction_cause(mme_ue_t *mme_ue)
+{
+    uint32_t exp_err = OGS_DIAM_S6A_ERROR_RAT_NOT_ALLOWED;
+
+    ogs_assert(mme_ue);
+    if (!mme_ue_is_nbiot(mme_ue) ||
+        !(mme_ue->access_restriction_data &
+          OGS_ACCESS_RESTRICTION_NB_IOT_NOT_ALLOWED))
+        return OGS_NAS_EMM_CAUSE_REQUEST_ACCEPTED;
+    ogs_warn("[%s] NB-IoT not allowed by subscription", mme_ue->imsi_bcd);
+    return emm_cause_from_diameter(NULL, &exp_err);
+}
+
 uint8_t mme_s6a_handle_ula(
         mme_ue_t *mme_ue, ogs_diam_s6a_message_t *s6a_message)
 {
@@ -94,13 +108,12 @@ uint8_t mme_s6a_handle_ula(
     }
 
     /* R8: el abonado no puede usar NB-IoT (Access-Restriction-Data, TS 29.272) y entra por un eNB marcado NB-IoT.
-     * Se rechaza igual que cuando el HSS contesta RAT-NOT-ALLOWED. */
-    if (mme_ue_is_nbiot(mme_ue) &&
-        (subscription_data->access_restriction_data &
-         OGS_ACCESS_RESTRICTION_NB_IOT_NOT_ALLOWED)) {
-        uint32_t exp_err = OGS_DIAM_S6A_ERROR_RAT_NOT_ALLOWED;
-        ogs_warn("[%s] NB-IoT not allowed by subscription", mme_ue->imsi_bcd);
-        return emm_cause_from_diameter(NULL, &exp_err);
+     * Se guarda para el TAU y se rechaza igual que cuando el HSS contesta RAT-NOT-ALLOWED. */
+    mme_ue->access_restriction_data = subscription_data->access_restriction_data;
+    {
+        uint8_t cause = mme_s6a_nbiot_restriction_cause(mme_ue);
+        if (cause != OGS_NAS_EMM_CAUSE_REQUEST_ACCEPTED)
+            return cause;
     }
 
     ogs_assert(subscription_data->num_of_slice == 1);

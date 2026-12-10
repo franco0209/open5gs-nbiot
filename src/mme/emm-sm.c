@@ -33,6 +33,7 @@
 #include "mme-gtp-path.h"
 #include "mme-path.h"
 #include "mme-sm.h"
+#include "mme-s6a-handler.h"
 
 #undef OGS_LOG_DOMAIN
 #define OGS_LOG_DOMAIN __emm_log_domain
@@ -595,6 +596,18 @@ static void common_register_state(ogs_fsm_t *s, mme_event_t *e,
                 ogs_assert(r != OGS_ERROR);
                 MME_RESTORE_CONTEXT_ON_FAILURE(mme_ue, s);
                 break;
+            }
+
+            /* R8: un TAU con seguridad vigente no pasa por el HSS; se usa la restriccion guardada del ultimo ULA */
+            {
+                uint8_t cause = mme_s6a_nbiot_restriction_cause(mme_ue);
+                if (cause != OGS_NAS_EMM_CAUSE_REQUEST_ACCEPTED) {
+                    r = nas_eps_send_tau_reject(enb_ue, mme_ue, cause);
+                    ogs_expect(r == OGS_OK);
+                    ogs_assert(r != OGS_ERROR);
+                    MME_RESTORE_CONTEXT_ON_FAILURE(mme_ue, s);
+                    break;
+                }
             }
 
             if (!h.integrity_protected || !SECURITY_CONTEXT_IS_VALID(mme_ue)) {
