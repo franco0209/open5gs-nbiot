@@ -932,6 +932,15 @@ void mme_s11_handle_create_bearer_request(
                 cause_value = OGS_GTP2_CAUSE_CONTEXT_NOT_FOUND;
             }
         }
+
+        /* TS 24.301 5.5.1.1 / 5.5.1.2.4: in NB-S1 mode the network shall not
+         * initiate the activation of dedicated bearers */
+        if (cause_value == OGS_GTP2_CAUSE_REQUEST_ACCEPTED &&
+            mme_ue_is_nbiot(mme_ue)) {
+            ogs_warn("[%s] Dedicated bearer denied: UE in NB-S1 mode",
+                    mme_ue->imsi_bcd);
+            cause_value = OGS_GTP2_CAUSE_DENIED_IN_RAT;
+        }
     }
 
     if (cause_value != OGS_GTP2_CAUSE_REQUEST_ACCEPTED) {
