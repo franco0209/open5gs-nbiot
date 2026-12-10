@@ -397,6 +397,7 @@ typedef struct smf_sess_s {
 
     /* RAT Type */
     uint8_t gtp_rat_type;
+    uint8_t gtp_rat_type_reported; /* R2: RAT recibido en S5/S8 (8 = EUTRAN-NB-IoT); solo para informarlo en Gx/Gy */
     OpenAPI_rat_type_e sbi_rat_type;
 
     struct {

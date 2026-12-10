@@ -567,7 +567,9 @@ static void fill_ps_information(smf_sess_t *sess, uint32_t cc_request_type,
     /* GGSN: TS 29.060 7.7.50, PGW: TS 29.274 8.17 */
     ret = fd_msg_avp_new(ogs_diam_gy_3gpp_rat_type, 0, &avpch2);
     ogs_assert(ret == 0);
-    val.os.data = (uint8_t*)&sess->gtp_rat_type;
+    /* R2: el RAT recibido (8 = NB-IoT) si existe; si no (p. ej. GTPv1), el de la sesion */
+    val.os.data = sess->gtp_rat_type_reported ?
+        &sess->gtp_rat_type_reported : (uint8_t*)&sess->gtp_rat_type;
     val.os.len = 1;
     ret = fd_msg_avp_setvalue(avpch2, &val);
     ogs_assert(ret == 0);

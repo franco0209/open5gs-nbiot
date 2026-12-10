@@ -1414,6 +1414,7 @@ smf_sess_t *smf_sess_add_by_gtp2_message(ogs_gtp2_message_t *message)
     }
 
     sess = smf_sess_add_by_apn(smf_ue, apn, rat);
+    sess->gtp_rat_type_reported = req->rat_type.u8;
     sess->gtp.version = 2;
     smf_metrics_inst_global_inc(SMF_METR_GLOB_GAUGE_GTP2_SESSIONS_ACTIVE);
     return sess;

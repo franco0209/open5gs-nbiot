@@ -443,7 +443,10 @@ void smf_gx_send_ccr(smf_sess_t *sess, ogs_pool_id_t xact_id,
             val.i32 = OGS_DIAM_RAT_TYPE_HSPA_EVOLUTION;
             break;
         case OGS_GTP2_RAT_TYPE_EUTRAN:
-            val.i32 = OGS_DIAM_RAT_TYPE_EUTRAN;
+            /* R2: si el MME informo EUTRAN-NB-IoT, se transmite al PCRF */
+            val.i32 = sess->gtp_rat_type_reported ==
+                OGS_GTP2_RAT_TYPE_EUTRAN_NB_IOT ?
+                OGS_DIAM_RAT_TYPE_EUTRAN_NB_IoT : OGS_DIAM_RAT_TYPE_EUTRAN;
             break;
         case OGS_GTP2_RAT_TYPE_WLAN:
             val.i32 = OGS_DIAM_RAT_TYPE_WLAN;
