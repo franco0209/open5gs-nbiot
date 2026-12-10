@@ -149,6 +149,20 @@ ogs_pkbuf_t *emm_build_attach_accept(
             t3412_value, mme_self()->time.t3412.value);
     ogs_assert(rv == OGS_OK);
 
+    mme_ue_psm_decide(mme_ue);
+    if (mme_ue->psm.t3324_granted) {
+        attach_accept->t3324_value.length = 1;
+        attach_accept->t3324_value.t = mme_ue->psm.t3324;
+        attach_accept->presencemask |=
+            OGS_NAS_EPS_ATTACH_ACCEPT_T3324_VALUE_PRESENT;
+    }
+    if (mme_ue->psm.t3412_ext_granted) {
+        attach_accept->t3412_extended_value.length = 1;
+        attach_accept->t3412_extended_value.t = mme_ue->psm.t3412_ext;
+        attach_accept->presencemask |=
+            OGS_NAS_EPS_ATTACH_ACCEPT_T3412_EXTENDED_VALUE_PRESENT;
+    }
+
     ogs_debug("    TAI[PLMN_ID:%06x,TAC:%d]",
             ogs_plmn_id_hexdump(&mme_ue->tai.plmn_id),
             mme_ue->tai.tac);
@@ -538,6 +552,20 @@ ogs_pkbuf_t *emm_build_tau_accept(mme_ue_t *mme_ue)
         ogs_assert(rv == OGS_OK);
         tau_accept->presencemask |=
             OGS_NAS_EPS_TRACKING_AREA_UPDATE_ACCEPT_T3412_VALUE_PRESENT ;
+    }
+
+    mme_ue_psm_decide(mme_ue);
+    if (mme_ue->psm.t3324_granted) {
+        tau_accept->t3324_value.length = 1;
+        tau_accept->t3324_value.t = mme_ue->psm.t3324;
+        tau_accept->presencemask |=
+            OGS_NAS_EPS_TRACKING_AREA_UPDATE_ACCEPT_T3324_VALUE_PRESENT;
+    }
+    if (mme_ue->psm.t3412_ext_granted) {
+        tau_accept->t3412_extended_value.length = 1;
+        tau_accept->t3412_extended_value.t = mme_ue->psm.t3412_ext;
+        tau_accept->presencemask |=
+            OGS_NAS_EPS_TRACKING_AREA_UPDATE_ACCEPT_T3412_EXTENDED_VALUE_PRESENT;
     }
 
     if (MME_NEXT_GUTI_IS_AVAILABLE(mme_ue)) {

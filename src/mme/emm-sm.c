@@ -265,7 +265,7 @@ void emm_state_registered(ogs_fsm_t *s, mme_event_t *e)
             ogs_debug("[%s] Starting Implicit Detach timer",
                 mme_ue->imsi_bcd);
             ogs_timer_start(mme_ue->t_implicit_detach.timer,
-                ogs_time_from_sec(mme_self()->time.t3412.value + 240));
+                ogs_time_from_sec(mme_ue_periodic_tau_sec(mme_ue) + 240));
             break;
 
         case MME_TIMER_IMPLICIT_DETACH:

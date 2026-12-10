@@ -191,6 +191,17 @@ int emm_handle_attach_request(enb_ue_t *enb_ue, mme_ue_t *mme_ue,
                 sizeof(attach_request->ue_additional_security_capability));
     }
 
+    mme_ue_psm_store_request(mme_ue,
+        (attach_request->presencemask &
+            OGS_NAS_EPS_ATTACH_REQUEST_MS_NETWORK_FEATURE_SUPPORT_PRESENT) ?
+            &attach_request->ms_network_feature_support : NULL,
+        (attach_request->presencemask &
+            OGS_NAS_EPS_ATTACH_REQUEST_T3324_VALUE_PRESENT) ?
+            &attach_request->t3324_value : NULL,
+        (attach_request->presencemask &
+            OGS_NAS_EPS_ATTACH_REQUEST_T3412_EXTENDED_VALUE_PRESENT) ?
+            &attach_request->t3412_extended_value : NULL);
+
     if (mme_selected_int_algorithm(mme_ue) ==
             OGS_NAS_SECURITY_ALGORITHMS_EIA0) {
         ogs_warn("Encrypt[0x%x] can be skipped with EEA0, "
@@ -779,6 +790,17 @@ int emm_handle_tau_request(
                 &tau_request->ms_network_capability,
                 sizeof(tau_request->ms_network_capability));
     }
+
+    mme_ue_psm_store_request(mme_ue,
+        (tau_request->presencemask &
+            OGS_NAS_EPS_TRACKING_AREA_UPDATE_REQUEST_MS_NETWORK_FEATURE_SUPPORT_PRESENT) ?
+            &tau_request->ms_network_feature_support : NULL,
+        (tau_request->presencemask &
+            OGS_NAS_EPS_TRACKING_AREA_UPDATE_REQUEST_T3324_VALUE_PRESENT) ?
+            &tau_request->t3324_value : NULL,
+        (tau_request->presencemask &
+            OGS_NAS_EPS_TRACKING_AREA_UPDATE_REQUEST_T3412_EXTENDED_VALUE_PRESENT) ?
+            &tau_request->t3412_extended_value : NULL);
 
     if (tau_request->presencemask &
             OGS_NAS_EPS_TRACKING_AREA_UPDATE_REQUEST_NONCEUE_PRESENT) {

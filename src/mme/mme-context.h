@@ -163,6 +163,11 @@ typedef struct mme_context_s {
             ogs_time_t value;       /* Timer Value(Seconds) */
         } t3402, t3412, t3423;
     } time;
+
+    /* PSM (TS 24.301 5.3.11): mme.psm.enabled, apagado por defecto */
+    struct {
+        bool enabled;
+    } psm;
 } mme_context_t;
 
 typedef struct mme_sgsn_route_s {
@@ -536,6 +541,17 @@ struct mme_ue_s {
     ogs_nas_ms_network_capability_t ms_network_capability;
     ogs_nas_ue_additional_security_capability_t
         ue_additional_security_capability;
+
+    /* PSM: lo pedido por el UE en el ultimo Attach/TAU y lo concedido (TS 24.301 5.3.11, 5.5.1.2.4, 5.5.3.2.4) */
+    struct {
+        bool ext_timers_supported;      /* MS network feature support: extended periodic timers */
+        bool t3324_req;
+        ogs_nas_gprs_timer_t t3324;
+        bool t3412_ext_req;
+        ogs_nas_gprs_timer_t t3412_ext;
+        bool t3324_granted;
+        bool t3412_ext_granted;
+    } psm;
     /* Expected response and its length */
     uint8_t         xres[OGS_MAX_RES_LEN];
     uint8_t         xres_len;
@@ -1217,6 +1233,14 @@ uint8_t mme_selected_enc_algorithm(mme_ue_t *mme_ue);
 
 void mme_ue_save_memento(mme_ue_t *mme_ue, mme_ue_memento_t *memento);
 void mme_ue_restore_memento(mme_ue_t *mme_ue, const mme_ue_memento_t *memento);
+
+/* PSM: guarda lo pedido por el UE, decide que conceder y da el periodo de TAU periodico vigente (en segundos) */
+void mme_ue_psm_store_request(mme_ue_t *mme_ue,
+        const ogs_nas_ms_network_feature_support_t *ms_network_feature_support,
+        const ogs_nas_gprs_timer_2_t *t3324_value,
+        const ogs_nas_gprs_timer_3_t *t3412_extended_value);
+void mme_ue_psm_decide(mme_ue_t *mme_ue);
+uint64_t mme_ue_periodic_tau_sec(mme_ue_t *mme_ue);
 
 #ifdef __cplusplus
 }

@@ -2455,6 +2455,17 @@ int mme_context_parse_config(void)
                         } else
                             ogs_warn("unknown key `%s`", sgsap_key);
                     }
+                } else if (!strcmp(mme_key, "psm")) {
+                    ogs_yaml_iter_t psm_iter;
+                    ogs_yaml_iter_recurse(&mme_iter, &psm_iter);
+                    while (ogs_yaml_iter_next(&psm_iter)) {
+                        const char *psm_key = ogs_yaml_iter_key(&psm_iter);
+                        ogs_assert(psm_key);
+                        if (!strcmp(psm_key, "enabled")) {
+                            self.psm.enabled = ogs_yaml_iter_bool(&psm_iter);
+                        } else
+                            ogs_warn("unknown key `%s`", psm_key);
+                    }
                 } else if (!strcmp(mme_key, "mme_name")) {
                     self.mme_name = ogs_yaml_iter_value(&mme_iter);
                 } else if (!strcmp(mme_key, "time")) {
@@ -5163,4 +5174,64 @@ static void stats_remove_mme_session(void)
     mme_metrics_inst_global_dec(MME_METR_GLOB_GAUGE_MME_SESS);
     num_of_mme_sess = num_of_mme_sess - 1;
     ogs_info("[Removed] Number of MME-Sessions is now %d", num_of_mme_sess);
+}
+
+/*
+ * PSM (TS 24.301 5.3.11, 5.5.1.2.4, 5.5.3.2.4). Politica: si mme.psm.enabled y el UE pidio T3324 (no "deactivated"),
+ * se concede el mismo valor; el T3412 extendido solo si ademas el UE declaro "extended periodic timers" en
+ * MS network feature support y lo pidio (5.5.1.2.4: "MME may include T3412 extended value IE only if the UE indicates support").
+ */
+void mme_ue_psm_store_request(mme_ue_t *mme_ue,
+        const ogs_nas_ms_network_feature_support_t *ms_network_feature_support,
+        const ogs_nas_gprs_timer_2_t *t3324_value,
+        const ogs_nas_gprs_timer_3_t *t3412_extended_value)
+{
+    ogs_assert(mme_ue);
+    memset(&mme_ue->psm, 0, sizeof(mme_ue->psm));       /* se renegocia en cada Attach/TAU */
+    if (ms_network_feature_support)
+        mme_ue->psm.ext_timers_supported =
+            ms_network_feature_support->extended_periodic_timers;
+    if (t3324_value) {
+        mme_ue->psm.t3324_req = true;
+        mme_ue->psm.t3324 = t3324_value->t;
+    }
+    if (t3412_extended_value) {
+        mme_ue->psm.t3412_ext_req = true;
+        mme_ue->psm.t3412_ext = t3412_extended_value->t;
+    }
+}
+
+void mme_ue_psm_decide(mme_ue_t *mme_ue)
+{
+    ogs_assert(mme_ue);
+    mme_ue->psm.t3324_granted = false;
+    mme_ue->psm.t3412_ext_granted = false;
+    if (!mme_self()->psm.enabled)
+        return;
+    if (mme_ue->psm.t3324_req &&
+        mme_ue->psm.t3324.unit != OGS_NAS_GPRS_TIMER_UNIT_DEACTIVATED) {
+        mme_ue->psm.t3324_granted = true;
+        if (mme_ue->psm.ext_timers_supported && mme_ue->psm.t3412_ext_req &&
+            mme_ue->psm.t3412_ext.unit != OGS_NAS_GPRS_TIMER_UNIT_DEACTIVATED)
+            mme_ue->psm.t3412_ext_granted = true;
+    }
+}
+
+/* GPRS timer 3 (TS 24.008 10.5.7.4a): unidad -> segundos */
+static uint64_t gprs_timer3_unit_sec(uint8_t unit)
+{
+    static const uint32_t sec[] = { 600, 3600, 36000, 2, 30, 60, 1152000 };
+    return unit < 7 ? sec[unit] : 0;
+}
+
+uint64_t mme_ue_periodic_tau_sec(mme_ue_t *mme_ue)
+{
+    ogs_assert(mme_ue);
+    if (mme_ue->psm.t3412_ext_granted) {
+        uint64_t s = gprs_timer3_unit_sec(mme_ue->psm.t3412_ext.unit) *
+                mme_ue->psm.t3412_ext.value;
+        if (s)
+            return s;
+    }
+    return mme_self()->time.t3412.value;
 }
