@@ -61,6 +61,11 @@ typedef struct mme_timer_cfg_s {
 
 mme_timer_cfg_t *mme_timer_cfg(mme_timer_e id);
 
+/* Duracion con la extension de NB-S1 (TS 24.301 4.7): +240 s (EMM, tabla 10.2.2) o +180 s (ESM, tabla 10.3.2)
+ * si el UE entro por un eNB marcado NB-IoT. Se calcula al arrancar el timer. */
+struct mme_ue_s;
+ogs_time_t mme_timer_duration(struct mme_ue_s *mme_ue, mme_timer_e id);
+
 const char *mme_timer_get_name(mme_timer_e id);
 
 void mme_timer_s1_delayed_send(void *data);

@@ -63,6 +63,25 @@ static mme_timer_cfg_t g_mme_timer_cfg[MAX_NUM_OF_MME_TIMER] = {
         { .have = true, .duration = ogs_time_from_sec(20) },
 };
 
+ogs_time_t mme_timer_duration(mme_ue_t *mme_ue, mme_timer_e id)
+{
+    ogs_time_t d = mme_timer_cfg(id)->duration;
+
+    if (!mme_ue_is_nbiot(mme_ue))
+        return d;
+    switch (id) {
+    case MME_TIMER_T3422:
+    case MME_TIMER_T3450:
+    case MME_TIMER_T3460:
+    case MME_TIMER_T3470:
+        return d + ogs_time_from_sec(240);
+    case MME_TIMER_T3489:
+        return d + ogs_time_from_sec(180);
+    default:
+        return d;
+    }
+}
+
 mme_timer_cfg_t *mme_timer_cfg(mme_timer_e id)
 {
     ogs_assert(id < MAX_NUM_OF_MME_TIMER);

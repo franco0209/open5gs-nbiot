@@ -159,7 +159,7 @@ int nas_eps_send_attach_accept(mme_ue_t *mme_ue)
         return OGS_ERROR;
     }
     ogs_timer_start(mme_ue->t3450.timer,
-            mme_timer_cfg(MME_TIMER_T3450)->duration);
+            mme_timer_duration(mme_ue, MME_TIMER_T3450));
 
     /*
      * Issue #2040
@@ -264,7 +264,7 @@ int nas_eps_send_identity_request(mme_ue_t *mme_ue)
         return OGS_ERROR;
     }
     ogs_timer_start(mme_ue->t3470.timer, 
-            mme_timer_cfg(MME_TIMER_T3470)->duration);
+            mme_timer_duration(mme_ue, MME_TIMER_T3470));
 
     rv = nas_eps_send_to_downlink_nas_transport(enb_ue, emmbuf);
     ogs_expect(rv == OGS_OK);
@@ -308,7 +308,7 @@ int nas_eps_send_authentication_request(mme_ue_t *mme_ue)
         return OGS_ERROR;
     }
     ogs_timer_start(mme_ue->t3460.timer, 
-            mme_timer_cfg(MME_TIMER_T3460)->duration);
+            mme_timer_duration(mme_ue, MME_TIMER_T3460));
 
     rv = nas_eps_send_to_downlink_nas_transport(enb_ue, emmbuf);
     ogs_expect(rv == OGS_OK);
@@ -352,7 +352,7 @@ int nas_eps_send_security_mode_command(mme_ue_t *mme_ue)
         return OGS_ERROR;
     }
     ogs_timer_start(mme_ue->t3460.timer, 
-            mme_timer_cfg(MME_TIMER_T3460)->duration);
+            mme_timer_duration(mme_ue, MME_TIMER_T3460));
 
     rv = nas_eps_send_to_downlink_nas_transport(enb_ue, emmbuf);
     ogs_expect(rv == OGS_OK);
@@ -427,7 +427,7 @@ int nas_eps_send_detach_request(mme_ue_t *mme_ue)
         return OGS_ERROR;
     }
     ogs_timer_start(mme_ue->t3422.timer, 
-            mme_timer_cfg(MME_TIMER_T3422)->duration);    
+            mme_timer_duration(mme_ue, MME_TIMER_T3422));    
 
     rv = nas_eps_send_to_downlink_nas_transport(enb_ue, emmbuf);
     ogs_expect(rv == OGS_OK);
@@ -566,7 +566,7 @@ int nas_eps_send_esm_information_request(mme_bearer_t *bearer)
         return OGS_ERROR;
     }
     ogs_timer_start(bearer->t3489.timer, 
-            mme_timer_cfg(MME_TIMER_T3489)->duration);
+            mme_timer_duration(mme_ue, MME_TIMER_T3489));
 
     rv = nas_eps_send_to_downlink_nas_transport(enb_ue, esmbuf);
     ogs_expect(rv == OGS_OK);
@@ -865,7 +865,7 @@ int nas_eps_send_tau_accept(
         return OGS_ERROR;
     }
     ogs_timer_start(mme_ue->t3450.timer,
-            mme_timer_cfg(MME_TIMER_T3450)->duration);
+            mme_timer_duration(mme_ue, MME_TIMER_T3450));
 
     if (procedureCode == S1AP_ProcedureCode_id_InitialContextSetup) {
         ogs_pkbuf_t *s1apbuf = NULL;

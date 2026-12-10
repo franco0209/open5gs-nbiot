@@ -1772,7 +1772,7 @@ void emm_state_initial_context_setup(ogs_fsm_t *s, mme_event_t *e)
                 }
 
                 ogs_timer_start(mme_ue->t3450.timer,
-                        mme_timer_cfg(MME_TIMER_T3450)->duration);
+                        mme_timer_duration(mme_ue, MME_TIMER_T3450));
 
                 r = nas_eps_send_to_downlink_nas_transport(
                         enb_ue_find_by_id(mme_ue->enb_ue_id), emmbuf);
