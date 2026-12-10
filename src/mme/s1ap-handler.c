@@ -1949,6 +1949,7 @@ void s1ap_handle_ue_context_release_action(enb_ue_t *enb_ue)
          * detach timer such that the sum of the timer values is greater than
          * timer T3346.
          */
+            mme_ue_psm_mark_idle(mme_ue);
             ogs_timer_start(mme_ue->t_mobile_reachable.timer,
                 ogs_time_from_sec(mme_ue_periodic_tau_sec(mme_ue) + 240));
         }

@@ -551,6 +551,7 @@ struct mme_ue_s {
         ogs_nas_gprs_timer_t t3412_ext;
         bool t3324_granted;
         bool t3412_ext_granted;
+        ogs_time_t idle_since; /* instante en que el UE paso a ECM-IDLE (0 = no inactivo) */
     } psm;
     /* Expected response and its length */
     uint8_t         xres[OGS_MAX_RES_LEN];
@@ -1241,6 +1242,8 @@ void mme_ue_psm_store_request(mme_ue_t *mme_ue,
         const ogs_nas_gprs_timer_3_t *t3412_extended_value);
 void mme_ue_psm_decide(mme_ue_t *mme_ue);
 uint64_t mme_ue_periodic_tau_sec(mme_ue_t *mme_ue);
+void mme_ue_psm_mark_idle(mme_ue_t *mme_ue);
+bool mme_ue_psm_unreachable(mme_ue_t *mme_ue);
 
 #ifdef __cplusplus
 }

@@ -1644,7 +1644,13 @@ void mme_s11_handle_downlink_data_notification(
  * If the MME receives a Downlink Data Notification after step 2 and
  * before step 9, the MME shall not send S1 interface paging messages
  */
-    if (ECM_IDLE(mme_ue)) {
+    if (ECM_IDLE(mme_ue) && mme_ue_psm_unreachable(mme_ue)) {
+        /* TS 24.301 5.3.11 / TS 23.401 4.3.22: UE en PSM, no alcanzable; no se pagina */
+        ogs_info("[%s] UE in PSM (T3324 expired): no paging", mme_ue->imsi_bcd);
+        ogs_assert(OGS_OK ==
+            mme_gtp_send_downlink_data_notification_ack(
+                bearer, OGS_GTP2_CAUSE_UNABLE_TO_PAGE_UE));
+    } else if (ECM_IDLE(mme_ue)) {
         MME_STORE_PAGING_INFO(mme_ue,
             MME_PAGING_TYPE_DOWNLINK_DATA_NOTIFICATION, bearer->id);
         r = s1ap_send_paging(mme_ue, S1AP_CNDomain_ps);

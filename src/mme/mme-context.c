@@ -5217,6 +5217,30 @@ void mme_ue_psm_decide(mme_ue_t *mme_ue)
     }
 }
 
+/* El UE paso a inactivo: arranca el conteo de T3324 (TS 24.301 5.3.11) */
+void mme_ue_psm_mark_idle(mme_ue_t *mme_ue)
+{
+    ogs_assert(mme_ue);
+    mme_ue->psm.idle_since = mme_ue->psm.t3324_granted ? ogs_time_now() : 0;
+}
+
+/* GPRS timer 2 (TS 24.008 10.5.7.4): unidad -> segundos (0=2 s, 1=1 min, 2=decihora) */
+static uint64_t t3324_sec(const ogs_nas_gprs_timer_t *t)
+{
+    static const uint64_t u[] = { 2, 60, 360 };
+    return t->unit < 3 ? u[t->unit] * t->value : 0;
+}
+
+/* true si el UE esta en PSM: inactivo y T3324 ya expiro; no debe paginarse */
+bool mme_ue_psm_unreachable(mme_ue_t *mme_ue)
+{
+    ogs_assert(mme_ue);
+    if (!mme_ue->psm.t3324_granted || !mme_ue->psm.idle_since)
+        return false;
+    return ogs_time_now() - mme_ue->psm.idle_since >=
+           ogs_time_from_sec(t3324_sec(&mme_ue->psm.t3324));
+}
+
 /* GPRS timer 3 (TS 24.008 10.5.7.4a): unidad -> segundos */
 static uint64_t gprs_timer3_unit_sec(uint8_t unit)
 {
