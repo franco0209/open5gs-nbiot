@@ -71,7 +71,7 @@ Limits of that evidence:
   mandatory for the network in NB-S1 mode; this fork does not implement it yet. A test with the
   OAI NB-IoT eNB (fake radio) showed that it carries a NAS-only connection end to end (uplink NAS,
   downlink NAS and release without Initial Context Setup), so the remaining work is mainly in the core.
-- In NB-S1 mode the network shall not initiate dedicated bearers (TS 24.301 §5.5.1.2.1); this is not
+- In NB-S1 mode the network shall not initiate dedicated bearers (TS 24.301 §5.5.1.1 and §5.5.1.2.4); this is not
   enforced yet.
 
 - A stock SMF rejects RAT type 8 (`Unknown RAT Type [8]`); this fork's SMF change is required
