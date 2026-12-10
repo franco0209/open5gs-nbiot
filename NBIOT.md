@@ -79,7 +79,7 @@ Limits of that evidence:
 
 Open5GS is licensed under the GNU Affero General Public License v3.0 (see `LICENSE`). The
 changes in this fork are distributed under the same license. Modified files carry the changes
-described above; see `git log v2.7.5..main` for the complete list.
+described above; see `git log 7dfd9a3..main` for the complete list.
 
 Copyright (c) 2026 Franco Jesús Cahua Soto, for the changes made in this fork. Original Open5GS
 code remains copyright of its respective authors (see the headers of each file).
