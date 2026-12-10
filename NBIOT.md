@@ -23,8 +23,8 @@ bearers, and applying the extended DRX cycle to RAN paging.
 | ID | Change | Status |
 |----|--------|--------|
 | R1 | Mark eNBs as NB-IoT from configuration (`mme.nbiot.enb_id`) | Implemented, tested |
-| R2 | Send RAT type EUTRAN-NB-IoT on S6a (ULR) and S11 (Create Session); the SMF accepts it on S5/S8 | Implemented, tested. Gn unchanged (GTPv1 defines no NB-IoT RAT type); Gx/Gy still report EUTRAN |
-| R3 | NB-S1 NAS timers: +240 s for T3422/T3450/T3460/T3470, +180 s for T3489 (TS 24.301 §4.7) | Implemented. T3450 and T3460 measured; T3422, T3470, T3489 not measured. T3413 intentionally unchanged (table 10.2.2, NOTE 8: network dependent) |
+| R2 | Send RAT type EUTRAN-NB-IoT on S6a (ULR) and S11 (Create Session); the SMF accepts it on S5/S8 and reports it on Gx and Gy | Implemented, tested on S6a, S11 and Gx. Gy not exercised (no OCS in the lab). Gn unchanged (GTPv1 defines no NB-IoT RAT type) |
+| R3 | NB-S1 NAS timers: +240 s for T3422/T3450/T3460/T3470, +180 s for T3489 (TS 24.301 §4.7) | Implemented. Measured on T3450, T3460, T3470 and T3489. T3422 not measured (needs a network-initiated detach, which the lab cannot trigger). T3413 intentionally unchanged (table 10.2.2, NOTE 8: network dependent) |
 | R4 | Optionally announce *S1-U data transfer* in EPS network feature support (`mme.nbiot.s1u_data`) | Implemented, off by default. Whether a real module needs it is **unverified** |
 | R5 | PSM: negotiate T3324 and extended T3412 in Attach and TAU (`mme.psm.enabled`) | Implemented, tested (Attach, TAU, reachability timer) |
 | R6 | Do not page a UE whose T3324 has expired | Implemented, tested |
@@ -64,7 +64,7 @@ Limits of that evidence:
 
 - The UE is an emulated LTE UE, not an NB-IoT module. No real NB-IoT hardware was used.
 - The test bench is not part of this repository yet.
-- Several timer expiries and the TAU path of R8 were not measured; see the table above.
+- T3422 and the Gy RAT type were not measured; see the table above.
 
 ## Known limitations
 
@@ -76,7 +76,7 @@ Limits of that evidence:
   `No Bearer` on receipt but keeps working. Including the bearer context with the cause would be cleaner.
 
 - A stock SMF rejects RAT type 8 (`Unknown RAT Type [8]`); this fork's SMF change is required
-  for R2 and keeps Gx/Gy at EUTRAN.
+  for R2.
 - The EMM cause used by R8 is the one Open5GS already uses for `RAT_NOT_ALLOWED`; it has not
   been cross-checked against TS 29.272 Annex A.
 - A very fast re-attach of the same IMSI while the previous session is still being deleted was
