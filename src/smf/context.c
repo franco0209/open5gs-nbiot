@@ -1402,14 +1402,18 @@ smf_sess_t *smf_sess_add_by_gtp2_message(ogs_gtp2_message_t *message)
             return NULL;
     }
 
-    sess = smf_sess_find_by_apn(smf_ue, apn, req->rat_type.u8);
+    /* R2: el MME envia EUTRAN-NB-IoT (8) para eNB NB-IoT; el SMF lo trata como EUTRAN */
+    uint8_t rat = req->rat_type.u8 == OGS_GTP2_RAT_TYPE_EUTRAN_NB_IOT ?
+        OGS_GTP2_RAT_TYPE_EUTRAN : req->rat_type.u8;
+
+    sess = smf_sess_find_by_apn(smf_ue, apn, rat);
     if (sess) {
         ogs_info("OLD Session Will Release [IMSI:%s,APN:%s]",
                 smf_ue->imsi_bcd, sess->session.name);
         smf_sess_remove(sess);
     }
 
-    sess = smf_sess_add_by_apn(smf_ue, apn, req->rat_type.u8);
+    sess = smf_sess_add_by_apn(smf_ue, apn, rat);
     sess->gtp.version = 2;
     smf_metrics_inst_global_inc(SMF_METR_GLOB_GAUGE_GTP2_SESSIONS_ACTIVE);
     return sess;
