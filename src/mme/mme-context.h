@@ -168,6 +168,12 @@ typedef struct mme_context_s {
     struct {
         bool enabled;
     } psm;
+
+    /* NB-IoT (TS 24.301 4.7): eNB IDs que acceden por NB-S1; clave mme.nbiot.enb_id */
+    struct {
+        int num_enb_id;
+        uint32_t enb_id[16];
+    } nbiot;
 } mme_context_t;
 
 typedef struct mme_sgsn_route_s {
@@ -251,6 +257,7 @@ typedef struct mme_enb_s {
 
     ogs_fsm_t       sm;         /* A state machine */
 
+    bool            nbiot;      /* eNB NB-IoT segun mme.nbiot.enb_id */
     bool            enb_id_presence;
     uint32_t        enb_id;     /* eNB_ID received from eNB */
     ogs_plmn_id_t   plmn_id;    /* eNB PLMN-ID received from eNB */
@@ -1242,6 +1249,7 @@ void mme_ue_psm_store_request(mme_ue_t *mme_ue,
         const ogs_nas_gprs_timer_3_t *t3412_extended_value);
 void mme_ue_psm_decide(mme_ue_t *mme_ue);
 uint64_t mme_ue_periodic_tau_sec(mme_ue_t *mme_ue);
+bool mme_enb_id_is_nbiot(uint32_t enb_id);
 void mme_ue_psm_mark_idle(mme_ue_t *mme_ue);
 bool mme_ue_psm_unreachable(mme_ue_t *mme_ue);
 

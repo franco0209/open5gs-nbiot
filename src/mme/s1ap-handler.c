@@ -154,6 +154,9 @@ void s1ap_handle_s1_setup_request(mme_enb_t *enb, ogs_s1ap_message_t *message)
     ogs_debug("    IP[%s] ENB_ID[%d]", OGS_ADDR(enb->sctp.addr, buf), enb_id);
 
     mme_enb_set_enb_id(enb, enb_id);
+    enb->nbiot = mme_enb_id_is_nbiot(enb_id);
+    if (enb->nbiot)
+        ogs_info("eNB-S1[%s] ENB_ID[%d] marked NB-IoT", OGS_ADDR(enb->sctp.addr, buf), enb_id);
 
     memcpy(&enb->plmn_id,
             Global_ENB_ID->pLMNidentity.buf, sizeof(enb->plmn_id));

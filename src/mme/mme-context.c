@@ -2466,6 +2466,33 @@ int mme_context_parse_config(void)
                         } else
                             ogs_warn("unknown key `%s`", psm_key);
                     }
+                } else if (!strcmp(mme_key, "nbiot")) {
+                    ogs_yaml_iter_t nb_iter;
+                    ogs_yaml_iter_recurse(&mme_iter, &nb_iter);
+                    while (ogs_yaml_iter_next(&nb_iter)) {
+                        const char *nb_key = ogs_yaml_iter_key(&nb_iter);
+                        ogs_assert(nb_key);
+                        if (!strcmp(nb_key, "enb_id")) {
+                            ogs_yaml_iter_t id_array;
+                            ogs_yaml_iter_recurse(&nb_iter, &id_array);
+                            do {
+                                const char *v = NULL;
+                                if (ogs_yaml_iter_type(&id_array) ==
+                                        YAML_SEQUENCE_NODE) {
+                                    if (!ogs_yaml_iter_next(&id_array))
+                                        break;
+                                }
+                                v = ogs_yaml_iter_value(&id_array);
+                                if (v && self.nbiot.num_enb_id <
+                                        OGS_ARRAY_SIZE(self.nbiot.enb_id))
+                                    self.nbiot.enb_id[
+                                        self.nbiot.num_enb_id++] =
+                                            (uint32_t)strtoul(v, NULL, 0);
+                            } while (ogs_yaml_iter_type(&id_array) ==
+                                    YAML_SEQUENCE_NODE);
+                        } else
+                            ogs_warn("unknown key `%s`", nb_key);
+                    }
                 } else if (!strcmp(mme_key, "mme_name")) {
                     self.mme_name = ogs_yaml_iter_value(&mme_iter);
                 } else if (!strcmp(mme_key, "time")) {
@@ -5215,6 +5242,15 @@ void mme_ue_psm_decide(mme_ue_t *mme_ue)
             mme_ue->psm.t3412_ext.unit != OGS_NAS_GPRS_TIMER_UNIT_DEACTIVATED)
             mme_ue->psm.t3412_ext_granted = true;
     }
+}
+
+bool mme_enb_id_is_nbiot(uint32_t enb_id)
+{
+    int i;
+    for (i = 0; i < mme_self()->nbiot.num_enb_id; i++)
+        if (mme_self()->nbiot.enb_id[i] == enb_id)
+            return true;
+    return false;
 }
 
 /* El UE paso a inactivo: arranca el conteo de T3324 (TS 24.301 5.3.11) */
