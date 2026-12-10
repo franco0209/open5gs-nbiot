@@ -29,7 +29,7 @@ bearers, and applying the extended DRX cycle to RAN paging.
 | R5 | PSM: negotiate T3324 and extended T3412 in Attach and TAU (`mme.psm.enabled`) | Implemented, tested (Attach, TAU, reachability timer) |
 | R6 | Do not page a UE whose T3324 has expired | Implemented, tested |
 | R7 | eDRX: negotiate Extended DRX parameters in Attach and TAU (`mme.edrx.enabled`) | NAS negotiation only; the cycle is not applied to paging |
-| R8 | Reject NB-IoT access for subscribers with *NB-IoT not allowed* (Access-Restriction-Data) | Implemented, tested for Attach |
+| R8 | Reject NB-IoT access for subscribers with *NB-IoT not allowed* (Access-Restriction-Data) | Implemented, tested for Attach. **Not enforced on a TAU with a valid NAS security context** (the MME accepts it without contacting the HSS); fix planned |
 
 ## Configuration
 
@@ -66,6 +66,13 @@ Limits of that evidence:
 - Several timer expiries and the TAU path of R8 were not measured; see the table above.
 
 ## Known limitations
+
+- **Not yet a conformant NB-S1 network.** TS 24.301 §5.3.15 makes control plane CIoT EPS optimization
+  mandatory for the network in NB-S1 mode; this fork does not implement it yet. A test with the
+  OAI NB-IoT eNB (fake radio) showed that it carries a NAS-only connection end to end (uplink NAS,
+  downlink NAS and release without Initial Context Setup), so the remaining work is mainly in the core.
+- In NB-S1 mode the network shall not initiate dedicated bearers (TS 24.301 §5.5.1.2.1); this is not
+  enforced yet.
 
 - A stock SMF rejects RAT type 8 (`Unknown RAT Type [8]`); this fork's SMF change is required
   for R2 and keeps Gx/Gy at EUTRAN.
