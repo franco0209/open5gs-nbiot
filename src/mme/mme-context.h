@@ -169,6 +169,11 @@ typedef struct mme_context_s {
         bool enabled;
     } psm;
 
+    /* eDRX (TS 24.301 5.3.12): negociacion NAS; apagado por defecto. No aplica el ciclo en el paging de la RAN */
+    struct {
+        bool enabled;
+    } edrx;
+
     /* NB-IoT (TS 24.301 4.7): eNB IDs que acceden por NB-S1; clave mme.nbiot.enb_id */
     struct {
         int num_enb_id;
@@ -560,6 +565,12 @@ struct mme_ue_s {
         bool t3412_ext_granted;
         ogs_time_t idle_since; /* instante en que el UE paso a ECM-IDLE (0 = no inactivo) */
     } psm;
+    /* eDRX: lo pedido por el UE en el ultimo Attach/TAU y lo concedido */
+    struct {
+        bool req;
+        ogs_nas_extended_drx_parameters_t params;
+        bool granted;
+    } edrx;
     /* Expected response and its length */
     uint8_t         xres[OGS_MAX_RES_LEN];
     uint8_t         xres_len;
@@ -1249,6 +1260,8 @@ void mme_ue_psm_store_request(mme_ue_t *mme_ue,
         const ogs_nas_gprs_timer_3_t *t3412_extended_value);
 void mme_ue_psm_decide(mme_ue_t *mme_ue);
 uint64_t mme_ue_periodic_tau_sec(mme_ue_t *mme_ue);
+void mme_ue_edrx_store_request(mme_ue_t *mme_ue, const ogs_nas_extended_drx_parameters_t *p);
+bool mme_ue_edrx_decide(mme_ue_t *mme_ue);
 bool mme_enb_id_is_nbiot(uint32_t enb_id);
 bool mme_enb_ue_is_nbiot(enb_ue_t *enb_ue);
 bool mme_ue_is_nbiot(mme_ue_t *mme_ue);

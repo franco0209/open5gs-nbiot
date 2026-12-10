@@ -2466,6 +2466,17 @@ int mme_context_parse_config(void)
                         } else
                             ogs_warn("unknown key `%s`", psm_key);
                     }
+                } else if (!strcmp(mme_key, "edrx")) {
+                    ogs_yaml_iter_t edrx_iter;
+                    ogs_yaml_iter_recurse(&mme_iter, &edrx_iter);
+                    while (ogs_yaml_iter_next(&edrx_iter)) {
+                        const char *edrx_key = ogs_yaml_iter_key(&edrx_iter);
+                        ogs_assert(edrx_key);
+                        if (!strcmp(edrx_key, "enabled")) {
+                            self.edrx.enabled = ogs_yaml_iter_bool(&edrx_iter);
+                        } else
+                            ogs_warn("unknown key `%s`", edrx_key);
+                    }
                 } else if (!strcmp(mme_key, "nbiot")) {
                     ogs_yaml_iter_t nb_iter;
                     ogs_yaml_iter_recurse(&mme_iter, &nb_iter);
@@ -5242,6 +5253,24 @@ void mme_ue_psm_decide(mme_ue_t *mme_ue)
             mme_ue->psm.t3412_ext.unit != OGS_NAS_GPRS_TIMER_UNIT_DEACTIVATED)
             mme_ue->psm.t3412_ext_granted = true;
     }
+}
+
+/* eDRX (TS 24.301 5.3.12): se guarda lo pedido (solo IE de longitud 1 = EPS) y se concede el mismo valor si esta activo */
+void mme_ue_edrx_store_request(mme_ue_t *mme_ue, const ogs_nas_extended_drx_parameters_t *p)
+{
+    ogs_assert(mme_ue);
+    memset(&mme_ue->edrx, 0, sizeof(mme_ue->edrx));     /* se renegocia en cada Attach/TAU */
+    if (p && p->length == 1) {
+        mme_ue->edrx.req = true;
+        mme_ue->edrx.params = *p;
+    }
+}
+
+bool mme_ue_edrx_decide(mme_ue_t *mme_ue)
+{
+    ogs_assert(mme_ue);
+    mme_ue->edrx.granted = mme_self()->edrx.enabled && mme_ue->edrx.req;
+    return mme_ue->edrx.granted;
 }
 
 bool mme_enb_id_is_nbiot(uint32_t enb_id)

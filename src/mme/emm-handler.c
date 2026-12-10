@@ -191,6 +191,11 @@ int emm_handle_attach_request(enb_ue_t *enb_ue, mme_ue_t *mme_ue,
                 sizeof(attach_request->ue_additional_security_capability));
     }
 
+    mme_ue_edrx_store_request(mme_ue,
+        (attach_request->presencemask &
+            OGS_NAS_EPS_ATTACH_REQUEST_EXTENDED_DRX_PARAMETERS_PRESENT) ?
+            &attach_request->extended_drx_parameters : NULL);
+
     mme_ue_psm_store_request(mme_ue,
         (attach_request->presencemask &
             OGS_NAS_EPS_ATTACH_REQUEST_MS_NETWORK_FEATURE_SUPPORT_PRESENT) ?
@@ -790,6 +795,11 @@ int emm_handle_tau_request(
                 &tau_request->ms_network_capability,
                 sizeof(tau_request->ms_network_capability));
     }
+
+    mme_ue_edrx_store_request(mme_ue,
+        (tau_request->presencemask &
+            OGS_NAS_EPS_TRACKING_AREA_UPDATE_REQUEST_EXTENDED_DRX_PARAMETERS_PRESENT) ?
+            &tau_request->extended_drx_parameters : NULL);
 
     mme_ue_psm_store_request(mme_ue,
         (tau_request->presencemask &

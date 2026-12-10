@@ -149,6 +149,12 @@ ogs_pkbuf_t *emm_build_attach_accept(
             t3412_value, mme_self()->time.t3412.value);
     ogs_assert(rv == OGS_OK);
 
+    if (mme_ue_edrx_decide(mme_ue)) {
+        attach_accept->extended_drx_parameters = mme_ue->edrx.params;
+        attach_accept->presencemask |=
+            OGS_NAS_EPS_ATTACH_ACCEPT_EXTENDED_DRX_PARAMETERS_PRESENT;
+    }
+
     mme_ue_psm_decide(mme_ue);
     if (mme_ue->psm.t3324_granted) {
         attach_accept->t3324_value.length = 1;
@@ -552,6 +558,12 @@ ogs_pkbuf_t *emm_build_tau_accept(mme_ue_t *mme_ue)
         ogs_assert(rv == OGS_OK);
         tau_accept->presencemask |=
             OGS_NAS_EPS_TRACKING_AREA_UPDATE_ACCEPT_T3412_VALUE_PRESENT ;
+    }
+
+    if (mme_ue_edrx_decide(mme_ue)) {
+        tau_accept->extended_drx_parameters = mme_ue->edrx.params;
+        tau_accept->presencemask |=
+            OGS_NAS_EPS_TRACKING_AREA_UPDATE_ACCEPT_EXTENDED_DRX_PARAMETERS_PRESENT;
     }
 
     mme_ue_psm_decide(mme_ue);
