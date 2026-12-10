@@ -1250,6 +1250,8 @@ void mme_ue_psm_store_request(mme_ue_t *mme_ue,
 void mme_ue_psm_decide(mme_ue_t *mme_ue);
 uint64_t mme_ue_periodic_tau_sec(mme_ue_t *mme_ue);
 bool mme_enb_id_is_nbiot(uint32_t enb_id);
+bool mme_enb_ue_is_nbiot(enb_ue_t *enb_ue);
+bool mme_ue_is_nbiot(mme_ue_t *mme_ue);
 void mme_ue_psm_mark_idle(mme_ue_t *mme_ue);
 bool mme_ue_psm_unreachable(mme_ue_t *mme_ue);
 

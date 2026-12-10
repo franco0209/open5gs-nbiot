@@ -1262,7 +1262,9 @@ void mme_s6a_send_ulr(enb_ue_t *enb_ue, mme_ue_t *mme_ue)
     /* Set the RAT-Type */
     ret = fd_msg_avp_new(ogs_diam_rat_type, 0, &avp);
     ogs_assert(ret == 0);
-    val.u32 = OGS_DIAM_RAT_TYPE_EUTRAN;
+    /* TS 29.272 7.3.13: EUTRAN-NB-IoT cuando el eNB esta marcado NB-IoT (R2) */
+    val.u32 = mme_enb_ue_is_nbiot(enb_ue) ?
+        OGS_DIAM_RAT_TYPE_EUTRAN_NB_IoT : OGS_DIAM_RAT_TYPE_EUTRAN;
     ret = fd_msg_avp_setvalue(avp, &val);
     ogs_assert(ret == 0);
     ret = fd_msg_avp_add(req, MSG_BRW_LAST_CHILD, avp);

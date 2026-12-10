@@ -103,7 +103,8 @@ ogs_pkbuf_t *mme_s11_build_create_session_request(
     req->serving_network.len = sizeof(uli.tai.nas_plmn_id);
 
     req->rat_type.presence = 1;
-    req->rat_type.u8 = OGS_GTP2_RAT_TYPE_EUTRAN;
+    req->rat_type.u8 = mme_ue_is_nbiot(mme_ue) ?
+        OGS_GTP2_RAT_TYPE_EUTRAN_NB_IOT : OGS_GTP2_RAT_TYPE_EUTRAN;   /* R2 */
 
     memset(&mme_s11_teid, 0, sizeof(ogs_gtp2_f_teid_t));
     mme_s11_teid.interface_type = OGS_GTP2_F_TEID_S11_MME_GTP_C;

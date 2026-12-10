@@ -5253,6 +5253,21 @@ bool mme_enb_id_is_nbiot(uint32_t enb_id)
     return false;
 }
 
+/* El UE accede por un eNB marcado NB-IoT (R1) */
+bool mme_enb_ue_is_nbiot(enb_ue_t *enb_ue)
+{
+    mme_enb_t *enb = NULL;
+    if (!enb_ue) return false;
+    enb = mme_enb_find_by_id(enb_ue->enb_id);
+    return enb && enb->nbiot;
+}
+
+bool mme_ue_is_nbiot(mme_ue_t *mme_ue)
+{
+    if (!mme_ue) return false;
+    return mme_enb_ue_is_nbiot(enb_ue_find_by_id(mme_ue->enb_ue_id));
+}
+
 /* El UE paso a inactivo: arranca el conteo de T3324 (TS 24.301 5.3.11) */
 void mme_ue_psm_mark_idle(mme_ue_t *mme_ue)
 {
