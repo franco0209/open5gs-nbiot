@@ -27,6 +27,7 @@
 
 #include "s1ap-build.h"
 #include "s1ap-path.h"
+#include "nb-probe.h"
 
 int s1ap_open(void)
 {
@@ -171,6 +172,7 @@ int s1ap_send_to_nas(enb_ue_t *enb_ue,
     mme_event_t *e = NULL;
 
     ogs_assert(enb_ue);
+    uint32_t previous_count = 0;
     ogs_assert(nasPdu);
 
     if (nasPdu->size == 0) {
@@ -226,6 +228,7 @@ int s1ap_send_to_nas(enb_ue_t *enb_ue,
     }
 
     if (mme_ue) {
+        previous_count = mme_ue->ul_count.i32;
         if (nas_eps_security_decode(mme_ue,
                 security_header_type, nasbuf) != OGS_OK) {
             ogs_error("nas_eps_security_decode failed()");
@@ -290,6 +293,18 @@ int s1ap_send_to_nas(enb_ue_t *enb_ue,
             ogs_error("No UE Context");
             ogs_pkbuf_free(nasbuf);
             return OGS_ERROR;
+        }
+        if (nasbuf->len >= 3 && nasbuf->data[2] == 0xeb &&
+            getenv("NARROWCAST_CP_PROBE") &&
+            !strcmp(getenv("NARROWCAST_CP_PROBE"), "1")) {
+            bool forwarded = nb_probe_forward(
+                    mme_ue, nasbuf, security_header_type, previous_count);
+            if (forwarded)
+                ogs_info("NB probe: ESM DATA TRANSPORT forwarded to SGW-U");
+            else
+                ogs_warn("NB probe: ESM DATA TRANSPORT rejected");
+            ogs_pkbuf_free(nasbuf);
+            return OGS_OK;
         }
         rv = s1ap_send_to_esm(
                 mme_ue, nasbuf, security_header_type.type,

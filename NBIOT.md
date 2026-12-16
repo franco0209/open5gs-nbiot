@@ -94,3 +94,17 @@ described above; see `git log 7dfd9a3..main` for the complete list.
 
 Copyright (c) 2026 Franco Jesús Cahua Soto, for the changes made in this fork. Original Open5GS
 code remains copyright of its respective authors (see the headers of each file).
+
+## Narrowcast connected-mode uplink probe (experimental)
+
+CP1 advertises CP-CIoT in Attach/TAU for NB-IoT. To test uplink delivery, set
+`NARROWCAST_CP_PROBE=1` on the MME. This opt-in lab adapter accepts the
+ESM DATA TRANSPORT message for a registered UE on an active IPv4 bearer.
+It checks the NAS integrity context, increasing count, assigned source address,
+UDP destination 10.58.0.1:7777 and a 20-byte NB1 test token. Only the receiver
+at the PGW can confirm delivery. The MME log records forwarding, not delivery.
+
+This uses the bearer’s existing GTP-U endpoint at SGW-U. It does not negotiate
+S11-U, implement idle control-plane service requests, downlink or general IP
+routing. The lab uses EIA2/EEA0, so test only with non-sensitive messages.
+See Narrowcast-NB docs/udp-cp.md for the test procedure.
