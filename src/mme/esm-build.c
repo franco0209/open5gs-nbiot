@@ -143,6 +143,13 @@ ogs_pkbuf_t *esm_build_activate_default_bearer_context_request(
     message.esm.h.message_type =
         OGS_NAS_EPS_ACTIVATE_DEFAULT_EPS_BEARER_CONTEXT_REQUEST;
 
+    if (mme_ue_is_nbiot(mme_ue)) { /* R10 */
+        activate_default_eps_bearer_context_request->
+            control_plane_only_indication.ciot_eps_optimization = 1;
+        activate_default_eps_bearer_context_request->presencemask |=
+            OGS_NAS_EPS_ACTIVATE_DEFAULT_EPS_BEARER_CONTEXT_REQUEST_CONTROL_PLANE_ONLY_INDICATION_PRESENT;
+    }
+
     memcpy(&bearer->qos, &session->qos, sizeof(ogs_qos_t));
 
     eps_qos_build(eps_qos, bearer->qos.index,
