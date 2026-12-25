@@ -109,8 +109,9 @@ two tools of [NextGENBIoT](https://github.com/franco0209/NextGENBIoT):
   They check the integrity and order of everything that the MME sends, and that every ping (28 to 1500
   bytes) comes back unchanged. They also check what must be rejected without the real UE noticing: bad
   integrity, replays, unknown UEs. Then come about 2,300 NAS messages cut at every byte, about 9,000
-  altered ones, most of them correctly signed, and more than 60,000 random GTP-U packets. Run with EEA0 and EEA2, and with every daemon built with
-  AddressSanitizer: no reports.
+  altered ones, most of them correctly signed, and more than 60,000 random GTP-U packets. Run with EEA0
+  and EEA2, and with every daemon built with AddressSanitizer: no memory error in these tests. They leave
+  out the messages that trigger the limits below.
 - **`tools/ue-avisos.py`, with a complete eNB** and simulated NB-IoT UEs that sleep. The network pings
   them, the MME pages them, and they return the ping over the control plane. With good
   signal every ping comes back, with 1 to 20 UEs at once (60 out of 60 with 20).
@@ -137,7 +138,11 @@ two tools of [NextGENBIoT](https://github.com/franco0209/NextGENBIoT):
   a BEARER RESOURCE MODIFICATION REQUEST with a packet filter cut short stops the SMF
   (`ogs_gtp2_parse_tft()`). Both come from stock Open5GS and are not fixed here.
 - An ATTACH REQUEST from a UE that is already registered and connected can leave one bearer context
-  unreleased in the MME. This also happens on stock Open5GS.
+  unreleased in the MME. This also happens on stock Open5GS. When the MME is then shut down,
+  AddressSanitizer reports a use after free.
+- **The SGW-C stopped once** in these tests, in `sgwc_sxa_handle_session_modification_response()`
+  (assertion `sess`), on an overloaded PC with AddressSanitizer. It did not happen again in three runs of
+  that test on an idle PC. The cause is not known. This work does not change the SGW-C.
 - R9 rejects a dedicated bearer with Open5GS's generic GTP error message (cause only); the SMF logs
   `No Bearer` on receipt but keeps working. Including the bearer context with the cause would be cleaner.
 
