@@ -5301,11 +5301,13 @@ bool mme_ue_is_nbiot(mme_ue_t *mme_ue)
     return mme_enb_ue_is_nbiot(enb_ue_find_by_id(mme_ue->enb_ue_id));
 }
 
-/* El UE paso a inactivo: arranca el conteo de T3324 (TS 24.301 5.3.11) */
+/* El UE paso a inactivo: arranca el conteo de T3324 (TS 24.301 5.3.11). Con el
+ * reloj monotono: si cambia la hora del sistema, el conteo sigue igual */
 void mme_ue_psm_mark_idle(mme_ue_t *mme_ue)
 {
     ogs_assert(mme_ue);
-    mme_ue->psm.idle_since = mme_ue->psm.t3324_granted ? ogs_time_now() : 0;
+    mme_ue->psm.idle_since = mme_ue->psm.t3324_granted ?
+        ogs_get_monotonic_time() : 0;
 }
 
 /* GPRS timer 2 (TS 24.008 10.5.7.4): unidad -> segundos (0=2 s, 1=1 min, 2=decihora) */
@@ -5321,7 +5323,7 @@ bool mme_ue_psm_unreachable(mme_ue_t *mme_ue)
     ogs_assert(mme_ue);
     if (!mme_ue->psm.t3324_granted || !mme_ue->psm.idle_since)
         return false;
-    return ogs_time_now() - mme_ue->psm.idle_since >=
+    return ogs_get_monotonic_time() - mme_ue->psm.idle_since >=
            ogs_time_from_sec(t3324_sec(&mme_ue->psm.t3324));
 }
 
