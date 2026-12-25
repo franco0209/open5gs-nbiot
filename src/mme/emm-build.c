@@ -750,6 +750,37 @@ ogs_pkbuf_t *emm_build_service_reject(
     return ogs_nas_eps_plain_encode(&message);
 }
 
+ogs_pkbuf_t *emm_build_service_accept(mme_ue_t *mme_ue, bool bearer_status)
+{
+    ogs_nas_eps_message_t message;
+    ogs_nas_eps_service_accept_t *service_accept = &message.emm.service_accept;
+    uint8_t *ebi = (uint8_t *)&service_accept->eps_bearer_context_status + 1;
+    mme_sess_t *sess = NULL;
+    mme_bearer_t *bearer = NULL;
+
+    ogs_assert(mme_ue);
+
+    memset(&message, 0, sizeof(message));
+    message.h.security_header_type =
+        OGS_NAS_SECURITY_HEADER_INTEGRITY_PROTECTED_AND_CIPHERED;
+    message.h.protocol_discriminator = OGS_NAS_PROTOCOL_DISCRIMINATOR_EMM;
+
+    message.emm.h.protocol_discriminator = OGS_NAS_PROTOCOL_DISCRIMINATOR_EMM;
+    message.emm.h.message_type = OGS_NAS_EPS_SERVICE_ACCEPT;
+
+    if (bearer_status) {
+        service_accept->presencemask |=
+            OGS_NAS_EPS_SERVICE_ACCEPT_EPS_BEARER_CONTEXT_STATUS_PRESENT;
+        service_accept->eps_bearer_context_status.length = 2;
+        ogs_list_for_each(&mme_ue->sess_list, sess)
+            ogs_list_for_each(&sess->bearer_list, bearer)
+                if (OGS_FSM_CHECK(&bearer->sm, esm_state_active))
+                    ebi[bearer->ebi / 8] |= 1 << (bearer->ebi % 8);
+    }
+
+    return nas_eps_security_encode(mme_ue, &message);
+}
+
 ogs_pkbuf_t *emm_build_cs_service_notification(mme_ue_t *mme_ue)
 {
     ogs_nas_eps_message_t message;

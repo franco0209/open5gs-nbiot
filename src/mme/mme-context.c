@@ -2477,6 +2477,8 @@ int mme_context_parse_config(void)
                         } else
                             ogs_warn("unknown key `%s`", edrx_key);
                     }
+                } else if (!strcmp(mme_key, "gtpu")) {
+                    /* handle config in gtp library */
                 } else if (!strcmp(mme_key, "nbiot")) {
                     ogs_yaml_iter_t nb_iter;
                     ogs_yaml_iter_recurse(&mme_iter, &nb_iter);

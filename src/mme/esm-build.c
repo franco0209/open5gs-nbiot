@@ -475,3 +475,48 @@ ogs_pkbuf_t *esm_build_bearer_resource_modification_reject(
 
     return nas_eps_security_encode(mme_ue, &message);
 }
+
+ogs_pkbuf_t *esm_build_status(mme_ue_t *mme_ue,
+        uint8_t ebi, uint8_t pti, ogs_nas_esm_cause_t esm_cause)
+{
+    ogs_nas_eps_message_t message;
+
+    ogs_assert(mme_ue);
+
+    memset(&message, 0, sizeof(message));
+    message.h.security_header_type =
+       OGS_NAS_SECURITY_HEADER_INTEGRITY_PROTECTED_AND_CIPHERED;
+    message.h.protocol_discriminator = OGS_NAS_PROTOCOL_DISCRIMINATOR_EMM;
+
+    message.esm.h.eps_bearer_identity = ebi;
+    message.esm.h.protocol_discriminator = OGS_NAS_PROTOCOL_DISCRIMINATOR_ESM;
+    message.esm.h.procedure_transaction_identity = pti;
+    message.esm.h.message_type = OGS_NAS_EPS_ESM_STATUS;
+    message.esm.esm_status.esm_cause = esm_cause;
+
+    return nas_eps_security_encode(mme_ue, &message);
+}
+
+ogs_pkbuf_t *esm_build_data_transport(mme_bearer_t *bearer, ogs_pkbuf_t *data)
+{
+    ogs_nas_eps_message_t message;
+    mme_ue_t *mme_ue = NULL;
+
+    ogs_assert(bearer);
+    ogs_assert(data);
+    mme_ue = mme_ue_find_by_id(bearer->mme_ue_id);
+    ogs_assert(mme_ue);
+
+    memset(&message, 0, sizeof(message));
+    message.h.security_header_type =
+       OGS_NAS_SECURITY_HEADER_INTEGRITY_PROTECTED_AND_CIPHERED;
+    message.h.protocol_discriminator = OGS_NAS_PROTOCOL_DISCRIMINATOR_EMM;
+
+    message.esm.h.eps_bearer_identity = bearer->ebi;
+    message.esm.h.protocol_discriminator = OGS_NAS_PROTOCOL_DISCRIMINATOR_ESM;
+    message.esm.h.message_type = OGS_NAS_EPS_ESM_DATA_TRANSPORT;
+    message.esm.esm_data_transport.user_data_container.length = data->len;
+    message.esm.esm_data_transport.user_data_container.buffer = data->data;
+
+    return nas_eps_security_encode(mme_ue, &message);
+}

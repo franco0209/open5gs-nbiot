@@ -43,6 +43,7 @@ libmme_sources = files('''
     sbc-handler.h
     mme-sm.h
     mme-path.h
+    cp-ciot.h
     metrics.h
 
     mme-init.c
@@ -77,6 +78,7 @@ libmme_sources = files('''
     mme-s11-handler.c
     mme-sm.c
     mme-path.c
+    cp-ciot.c
     sbc-handler.c
     metrics.c
 '''.split())

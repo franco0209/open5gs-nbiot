@@ -24,6 +24,7 @@
 
 #include "nas-security.h"
 #include "nas-path.h"
+#include "cp-ciot.h"
 
 #include "s1ap-build.h"
 #include "s1ap-path.h"
@@ -173,6 +174,8 @@ int s1ap_send_to_nas(enb_ue_t *enb_ue,
 
     ogs_assert(enb_ue);
     uint32_t previous_count = 0;
+    int previous_mac_failed = 0;
+    bool verified = false; /* este mensaje ha superado la integridad */
     ogs_assert(nasPdu);
 
     if (nasPdu->size == 0) {
@@ -221,6 +224,19 @@ int s1ap_send_to_nas(enb_ue_t *enb_ue,
         ogs_pkbuf_pull(nasbuf, 6);
         break;
     default:
+        /* TS 24.301 9.3.1: solo la lleva el CONTROL PLANE SERVICE REQUEST */
+        if (sh->security_header_type ==
+        OGS_NAS_SECURITY_HEADER_INTEGRITY_PROTECTED_AND_PARTICALLY_CIPHTERD &&
+            sh->protocol_discriminator == OGS_NAS_PROTOCOL_DISCRIMINATOR_EMM &&
+            nasbuf->len > 6 + sizeof(*h) &&
+            ((ogs_nas_emm_header_t *)(nasbuf->data + 6))->message_type ==
+                OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST &&
+            mme_cp_enabled(enb_ue)) {
+            security_header_type.integrity_protected = 1;
+            security_header_type.partially_ciphered = 1;
+            ogs_pkbuf_pull(nasbuf, 6);
+            break;
+        }
         ogs_error("Not implemented(security header type:0x%x)",
                 sh->security_header_type);
         enb_ue_remove(enb_ue);
@@ -229,8 +245,21 @@ int s1ap_send_to_nas(enb_ue_t *enb_ue,
 
     if (mme_ue) {
         previous_count = mme_ue->ul_count.i32;
-        if (nas_eps_security_decode(mme_ue,
-                security_header_type, nasbuf) != OGS_OK) {
+        previous_mac_failed = mme_ue->mac_failed;
+        mme_ue->mac_failed = 0;
+        rv = nas_eps_security_decode(mme_ue, security_header_type, nasbuf);
+        verified = security_header_type.integrity_protected &&
+            !security_header_type.new_security_context &&
+            mme_ue->security_context_available &&
+            mme_ue->selected_int_algorithm && !mme_ue->mac_failed &&
+            mme_ue->ul_count.i32 > previous_count;
+        /* TS 24.301 4.4.3.2: un mensaje falso no mueve la cuenta del UE, ni la
+         * pone a cero diciendo que trae claves nuevas */
+        if (mme_ue->mac_failed && mme_cp_enabled(enb_ue))
+            mme_ue->ul_count.i32 = previous_count;
+        if (previous_mac_failed)
+            mme_ue->mac_failed = 1;
+        if (rv != OGS_OK) {
             ogs_error("nas_eps_security_decode failed()");
             enb_ue_remove(enb_ue);
             return OGS_ERROR;
@@ -239,6 +268,13 @@ int s1ap_send_to_nas(enb_ue_t *enb_ue,
 
     h = (ogs_nas_emm_header_t *)nasbuf->data;
     ogs_assert(h);
+
+    if (mme_ue && mme_cp_needs_integrity(enb_ue, nasbuf)) {
+        if (!verified)
+            ogs_warn("[%s] NAS message not verified", mme_ue->imsi_bcd);
+        security_header_type.integrity_protected = verified;
+        mme_ue->mac_failed = verified ? 0 : previous_mac_failed;
+    }
 
     if (procedureCode == S1AP_ProcedureCode_id_initialUEMessage) {
         if (h->protocol_discriminator != OGS_NAS_PROTOCOL_DISCRIMINATOR_EMM) {
@@ -257,7 +293,9 @@ int s1ap_send_to_nas(enb_ue_t *enb_ue,
             h->message_type != OGS_NAS_EPS_ATTACH_REQUEST &&
             h->message_type != OGS_NAS_EPS_TRACKING_AREA_UPDATE_REQUEST &&
             h->message_type != OGS_NAS_EPS_EXTENDED_SERVICE_REQUEST &&
-            h->message_type != OGS_NAS_EPS_DETACH_REQUEST) {
+            h->message_type != OGS_NAS_EPS_DETACH_REQUEST &&
+            !(h->message_type == OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST &&
+                mme_cp_enabled(enb_ue))) {
 
             ogs_error("Invalid EMM message type [%d]", h->message_type);
 
@@ -295,6 +333,7 @@ int s1ap_send_to_nas(enb_ue_t *enb_ue,
             return OGS_ERROR;
         }
         if (nasbuf->len >= 3 && nasbuf->data[2] == 0xeb &&
+            !mme_cp_enabled(enb_ue) &&
             getenv("NARROWCAST_CP_PROBE") &&
             !strcmp(getenv("NARROWCAST_CP_PROBE"), "1")) {
             bool forwarded = nb_probe_forward(

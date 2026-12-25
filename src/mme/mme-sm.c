@@ -26,6 +26,7 @@
 #include "sgsap-path.h"
 #include "nas-security.h"
 #include "nas-path.h"
+#include "cp-ciot.h"
 #include "emm-handler.h"
 #include "esm-handler.h"
 #include "mme-gn-handler.h"
@@ -461,6 +462,15 @@ void mme_state_operational(ogs_fsm_t *s, mme_event_t *e)
         } else if (OGS_FSM_CHECK(&mme_ue->sm, emm_state_registered)) {
         } else if (OGS_FSM_CHECK(&mme_ue->sm, emm_state_exception)) {
             ESM_MESSAGE_CHECK;
+            ogs_pkbuf_free(pkbuf);
+            break;
+        }
+
+        if (nas_message.esm.h.message_type == OGS_NAS_EPS_ESM_DATA_TRANSPORT &&
+            mme_cp_enabled(enb_ue_find_by_id(mme_ue->enb_ue_id))) {
+            ogs_nas_security_header_type_t h;
+            h.type = e->nas_type;
+            mme_cp_handle_data(mme_ue, h, &nas_message);
             ogs_pkbuf_free(pkbuf);
             break;
         }

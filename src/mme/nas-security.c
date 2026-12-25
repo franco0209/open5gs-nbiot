@@ -22,6 +22,42 @@
 #define NAS_SECURITY_BEARER 0
 #define NAS_SECURITY_MAC_SIZE 4
 
+/* TS 24.301 4.4.5: en un CONTROL PLANE SERVICE REQUEST solo va cifrado el valor
+ * del contenedor, sea de sesion (0x78) o de SMS (0x67) */
+static void decrypt_container(mme_ue_t *mme_ue, ogs_pkbuf_t *pkbuf)
+{
+    uint8_t *p = pkbuf->data + 3; /* cabecera EMM y tipo de servicio */
+    uint8_t *end = pkbuf->data + pkbuf->len;
+
+    while (p < end) {
+        uint8_t iei = *p;
+        int head = (iei & 0x70) == 0x70 ? 3 : 2; /* TLV-E o TLV */
+        ogs_pkbuf_t value = *pkbuf;
+
+        if (iei & 0x80) { /* TV de un octeto */
+            p++;
+            continue;
+        }
+        if (end - p < head)
+            return;
+        value.data = p + head;
+        value.len = head == 3 ? p[1] << 8 | p[2] : p[1];
+        if (value.len > end - value.data)
+            return;
+        if (value.len && (iei ==
+            OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_ESM_MESSAGE_CONTAINER_TYPE
+                || iei ==
+            OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_NAS_MESSAGE_CONTAINER_TYPE
+                )) {
+            ogs_nas_encrypt(mme_ue->selected_enc_algorithm, mme_ue->knas_enc,
+                    mme_ue->ul_count.i32, NAS_SECURITY_BEARER,
+                    OGS_NAS_SECURITY_UPLINK_DIRECTION, &value);
+            return;
+        }
+        p = value.data + value.len;
+    }
+}
+
 ogs_pkbuf_t *nas_eps_security_encode(
         mme_ue_t *mme_ue, ogs_nas_eps_message_t *message)
 {
@@ -172,14 +208,17 @@ int nas_eps_security_decode(mme_ue_t *mme_ue,
         security_header_type.integrity_protected = 0;
         security_header_type.new_security_context = 0;
         security_header_type.ciphered = 0;
+        security_header_type.partially_ciphered = 0;
     }
 
     if (security_header_type.new_security_context) {
         mme_ue->ul_count.i32 = 0;
     }
 
-    if (mme_ue->selected_enc_algorithm == 0)
+    if (mme_ue->selected_enc_algorithm == 0) {
         security_header_type.ciphered = 0;
+        security_header_type.partially_ciphered = 0;
+    }
     if (mme_ue->selected_int_algorithm == 0)
         security_header_type.integrity_protected = 0;
 
@@ -231,6 +270,9 @@ int nas_eps_security_decode(mme_ue_t *mme_ue,
                 mme_ue->knas_enc, mme_ue->ul_count.i32, NAS_SECURITY_BEARER,
                 OGS_NAS_SECURITY_UPLINK_DIRECTION, pkbuf);
         }
+
+        if (security_header_type.partially_ciphered && !mme_ue->mac_failed)
+            decrypt_container(mme_ue, pkbuf);
     }
 
     return OGS_OK;

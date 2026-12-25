@@ -46,6 +46,8 @@ ogs_pkbuf_t *emm_build_tau_reject(
 
 ogs_pkbuf_t *emm_build_service_reject(
         ogs_nas_emm_cause_t emm_cause, mme_ue_t *mme_ue);
+ogs_pkbuf_t *emm_build_service_accept(
+        mme_ue_t *mme_ue, bool bearer_status);
 
 ogs_pkbuf_t *emm_build_cs_service_notification(mme_ue_t *mme_ue);
 ogs_pkbuf_t *emm_build_downlink_nas_transport(

@@ -29,6 +29,7 @@
 #include "s1ap-path.h"
 #include "sgsap-path.h"
 #include "mme-gtp-path.h"
+#include "cp-ciot.h"
 #include "metrics.h"
 
 static ogs_thread_t *thread;
@@ -73,6 +74,9 @@ int mme_initialize(void)
     rv = mme_gtp_open();
     if (rv != OGS_OK) return OGS_ERROR;
 
+    rv = mme_cp_open();
+    if (rv != OGS_OK) return OGS_ERROR;
+
     rv = sgsap_open();
     if (rv != OGS_OK) return OGS_ERROR;
 
@@ -95,6 +99,7 @@ void mme_terminate(void)
 
     ogs_thread_destroy(thread);
 
+    mme_cp_close();
     mme_gtp_close();
     sgsap_close();
     s1ap_close();

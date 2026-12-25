@@ -26,6 +26,7 @@
 #include "emm-build.h"
 #include "esm-handler.h"
 #include "nas-path.h"
+#include "cp-ciot.h"
 #include "nas-security.h"
 #include "s1ap-path.h"
 #include "sgsap-types.h"
@@ -427,6 +428,31 @@ static void common_register_state(ogs_fsm_t *s, mme_event_t *e,
             ogs_expect(r == OGS_OK);
             ogs_assert(r != OGS_ERROR);
             OGS_FSM_TRAN(s, &emm_state_registered);
+            break;
+        }
+
+        if (mme_cp_is_service_request(enb_ue, message)) {
+            ogs_nas_emm_cause_t emm_cause;
+
+            ogs_info("[%s] Control plane service request", mme_ue->imsi_bcd);
+            emm_cause = mme_cp_handle_service_request(enb_ue, mme_ue,
+                    state == EMM_COMMON_STATE_REGISTERED, h, message);
+            if (emm_cause == OGS_NAS_EMM_CAUSE_REQUEST_ACCEPTED)
+                break;
+
+            ogs_warn("[%s] Service reject [%d]", mme_ue->imsi_bcd, emm_cause);
+            r = nas_eps_send_service_reject(enb_ue, mme_ue, emm_cause);
+            ogs_expect(r == OGS_OK);
+            /* TS 24.301 5.3.1.2.1 e: el UE no vuelve a registrarse hasta que
+             * se suelta la conexion. Si no estaba registrado, la suelta el
+             * paso a emm_state_exception */
+            if (state == EMM_COMMON_STATE_REGISTERED) {
+                r = s1ap_send_ue_context_release_command(enb_ue,
+                        S1AP_Cause_PR_nas, S1AP_CauseNas_normal_release,
+                        S1AP_UE_CTX_REL_S1_REMOVE_AND_UNLINK, 0);
+                ogs_expect(r == OGS_OK);
+            }
+            MME_RESTORE_CONTEXT_ON_FAILURE(mme_ue, s);
             break;
         }
 
@@ -1304,7 +1330,8 @@ void emm_state_security_mode(ogs_fsm_t *s, mme_event_t *e)
         ogs_assert(enb_ue);
 
         if (message->emm.h.security_header_type
-                == OGS_NAS_SECURITY_HEADER_FOR_SERVICE_REQUEST_MESSAGE) {
+                == OGS_NAS_SECURITY_HEADER_FOR_SERVICE_REQUEST_MESSAGE ||
+            mme_cp_is_service_request(enb_ue, message)) {
             ogs_debug("Service request");
             r = nas_eps_send_service_reject(enb_ue, mme_ue,
                     OGS_NAS_EMM_CAUSE_SECURITY_MODE_REJECTED_UNSPECIFIED);
@@ -1546,7 +1573,8 @@ void emm_state_initial_context_setup(ogs_fsm_t *s, mme_event_t *e)
         xact_count = mme_ue_xact_count(mme_ue, OGS_GTP_LOCAL_ORIGINATOR);
 
         if (message->emm.h.security_header_type
-                == OGS_NAS_SECURITY_HEADER_FOR_SERVICE_REQUEST_MESSAGE) {
+                == OGS_NAS_SECURITY_HEADER_FOR_SERVICE_REQUEST_MESSAGE ||
+            mme_cp_is_service_request(enb_ue, message)) {
             ogs_debug("Service request");
             r = nas_eps_send_service_reject(enb_ue, mme_ue,
                     OGS_NAS_EMM_CAUSE_UE_IDENTITY_CANNOT_BE_DERIVED_BY_THE_NETWORK);
