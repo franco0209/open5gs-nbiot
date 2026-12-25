@@ -11,12 +11,13 @@ The upstream `README.md` is unchanged. Everything specific to this fork lives on
 ## Scope
 
 Stock Open5GS treats every UE as an LTE handset: RAT type EUTRAN everywhere, handset NAS
-timers, no PSM, no eDRX, no access-type restrictions. This fork teaches the **MME** (and, where
-unavoidable, the SMF) to recognise UEs that arrive through NB-IoT eNBs and to apply the NAS-level
-behaviour defined for them in 3GPP TS 24.301 (Release 13).
+timers, no PSM, no eDRX, no access-type restrictions, and user data only over radio bearers. This
+fork teaches the **MME** (and, where unavoidable, the SMF) to recognise UEs that arrive through
+NB-IoT eNBs and to apply the NAS-level behaviour defined for them in 3GPP TS 24.301 (Release 13),
+including user data inside NAS messages (Control plane CIoT EPS optimization).
 
-Out of scope: CIoT data transfer (control-plane or user-plane optimisation), SCEF/T6a, IP-less
-bearers, and applying the extended DRX cycle to RAN paging.
+Out of scope: user-plane CIoT optimisation, SCEF/T6a, IP-less bearers, SMS inside the control plane
+service request, header compression, and applying the extended DRX cycle to RAN paging.
 
 ## Requirements and status
 
@@ -31,6 +32,10 @@ bearers, and applying the extended DRX cycle to RAN paging.
 | R7 | eDRX: negotiate Extended DRX parameters in Attach and TAU (`mme.edrx.enabled`) | NAS negotiation only; the cycle is not applied to paging |
 | R8 | Reject NB-IoT access for subscribers with *NB-IoT not allowed* (Access-Restriction-Data) | Implemented, tested for Attach and for TAU with a valid NAS security context (the restriction is kept from the last ULA) |
 | R9 | NB-S1 mode: deny network-initiated dedicated bearers (TS 24.301 §5.5.1.1) | Implemented, tested (Create Bearer Request answered with *Denied in RAT*) |
+| R10 | Announce Control plane CIoT EPS optimization in Attach and TAU, and mark the default bearer as *control plane only* | Implemented, tested. Always on behind a marked eNB, so enable R11 too: without it the MME announces something that it cannot carry |
+| R11 | User data in NAS, both ways: CONTROL PLANE SERVICE REQUEST, SERVICE ACCEPT and ESM DATA TRANSPORT, with the MME as the GTP-U endpoint towards the SGW (`mme.gtpu`) | Implemented, off by default, tested |
+| R12 | With R11: Attach, TAU and bearer messages without Initial Context Setup or E-RABs. The connection survives a TAU if the UE asks for it (*signalling active*) or was being paged | Implemented, tested |
+| R13 | With R11: Release assistance indication. The MME releases the connection as soon as the UE says that it has finished, or after the one answer that it expects (TS 24.301 §6.6.4.2). Downlink data that was waiting for the UE, also while it was in PSM, is delivered first | Implemented, tested |
 
 ## Configuration
 
@@ -39,6 +44,9 @@ upstream v2.7.5.
 
 ```yaml
 mme:
+  gtpu:                # R11 to R13: user data in NAS for NB-IoT UEs
+    server:
+      - address: 127.0.0.2   # GTP-U address of the MME
   nbiot:
     enb_id:            # eNB IDs (decimal or hex) that connect through NB-IoT
       - 0x1A2B3
@@ -50,8 +58,36 @@ mme:
 ```
 
 S1AP Release 10.5 eNBs cannot declare themselves NB-IoT, which is why the mark comes from the
-MME configuration. The NB-IoT behaviour of R2, R3, R4 and R8 applies only to UEs that attach
-through a marked eNB.
+MME configuration. The NB-IoT behaviour of R2, R3, R4, R8 and R10 to R13 applies only to UEs that
+attach through a marked eNB.
+
+## User data over the control plane (R11 to R13)
+
+```
+UE <--ESM DATA TRANSPORT (NAS)--> eNB <--S1AP--> MME <--GTP-U--> SGW-U <--GTP-U--> UPF
+```
+
+- **No radio bearers.** The eNB only carries NAS messages, which is all that a control-plane-only
+  module such as the SIM7000G needs.
+- **An idle UE** comes back, or answers a paging, with a CONTROL PLANE SERVICE REQUEST that may
+  already carry its first data. The MME answers with a SERVICE ACCEPT, sent before any downlink data.
+- **Integrity is mandatory.** A data message or service request that fails the check is not
+  processed, and it does not move the UE's uplink NAS count.
+- **LTE UEs on the same MME** keep their radio bearers.
+- **It is not S11-U.** The standard defines separate F-TEID types for that interface. Here the MME
+  puts its own address where that of the eNB would go (S1-U, in the Modify Bearer Request), so the
+  SGW needs no changes.
+- **The address** must be a specific one that the SGW-U can reach, not `0.0.0.0`: it is the one the
+  MME gives to the SGW. It cannot be shared with an SGW-U or UPF on the same host (port 2152).
+
+The code is in `src/mme/cp-ciot.c`.
+
+## Fix to stock Open5GS
+
+**A SERVICE REQUEST shorter than its 4 bytes no longer stops the MME.** It hit an assertion in the
+NAS decoder or, if the MME knew the UE, in the integrity check. No valid integrity was needed. The MME
+now discards the message, and also any other one too short for its header, which it read past the end.
+This applies to every UE, not only to NB-IoT.
 
 ## Verification
 
@@ -66,15 +102,42 @@ Limits of that evidence:
 - The test bench lives in the lab repository: https://github.com/franco0209/Narrowcast-NB/tree/docs/fork-mme-requisitos/conformance
 - T3422 and the Gy RAT type were not measured; see the table above.
 
+R11 to R13 were checked separately, against the whole core (MME, HSS, SGW, SMF, PCRF and UPF), with
+two tools of [NextGENBIoT](https://github.com/franco0209/NextGENBIoT):
+
+- **`tools/nucleo-banco.py`, without radio.** An eNB and UEs built on pycrate, independent of this code.
+  They check the integrity and order of everything that the MME sends, and that every ping (28 to 1500
+  bytes) comes back unchanged. They also check what must be rejected without the real UE noticing: bad
+  integrity, replays, unknown UEs. Then come about 2,300 NAS messages cut at every byte, about 9,000
+  altered ones, most of them correctly signed, and more than 60,000 random GTP-U packets. Run with EEA0 and EEA2, and with every daemon built with
+  AddressSanitizer: no reports.
+- **`tools/ue-avisos.py`, with a complete eNB** and simulated NB-IoT UEs that sleep. The network pings
+  them, the MME pages them, and they return the ping over the control plane. With good
+  signal every ping comes back, with 1 to 20 UEs at once (60 out of 60 with 20).
+- **With `mme.gtpu` unset**, the MME gives the same answers as the previous version of this fork, step by
+  step, to a UE that tries each of the new messages.
+
 ## Known limitations
 
-- **Not yet a conformant NB-S1 network.** TS 24.301 §5.3.15 makes control plane CIoT EPS optimization
-  mandatory for the network in NB-S1 mode; this fork does not implement it yet. A test with the
-  OAI NB-IoT eNB (fake radio) showed that it carries a NAS-only connection end to end (uplink NAS,
-  downlink NAS and release without Initial Context Setup), so the remaining work is mainly in the core.
-- The OAI `develop-nb-iot` eNB used in the lab does not handle the S1AP Paging message (its handler is
-  empty), so with that eNB an idle device does not receive downlink data even though the MME pages it
-  correctly. R6 was verified with an emulated eNB.
+- **Not a complete NB-S1 network.** Control plane CIoT EPS optimization, mandatory in NB-S1 mode
+  (TS 24.301 §5.3.15), needs `mme.gtpu`. Of it, SMS and header compression are missing, and so are
+  the serving PLMN and APN rate control (TS 24.301 §6.3.8 and §6.3.9) and the congestion control with
+  timer T3448 (§5.3.9A).
+- **A UE that asks for radio bearers** (*active flag* in the service request or in the TAU) stays on
+  the control plane: with `mme.gtpu` set, the MME sets up no radio bearers for NB-IoT UEs.
+- The OAI `develop-nb-iot` eNB does not handle the S1AP Paging message (its handler is empty), so with
+  that eNB an idle device does not receive downlink data even though the MME pages it correctly.
+  [NextGENBIoT](https://github.com/franco0209/NextGENBIoT) does page.
+- **Downlink data for a UE that missed all its pagings waits until the UE itself transmits.** The SGW
+  keeps the packet and does not ask for another paging until it is delivered. This is how Open5GS works.
+- **The MME acts on session management (ESM) messages that fail the integrity check**, or that carry
+  none. A PDN DISCONNECT REQUEST like that closes the UE's data connection. This is how stock Open5GS
+  works, and it is not fixed here. ESM DATA TRANSPORT (R11) is checked.
+- **A registered UE can still stop the core** with one message. A DEACTIVATE EPS BEARER CONTEXT ACCEPT that nobody asked for stops the MME (`mme_gtp_send_delete_bearer_response()` asserts), and
+  a BEARER RESOURCE MODIFICATION REQUEST with a packet filter cut short stops the SMF
+  (`ogs_gtp2_parse_tft()`). Both come from stock Open5GS and are not fixed here.
+- An ATTACH REQUEST from a UE that is already registered and connected can leave one bearer context
+  unreleased in the MME. This also happens on stock Open5GS.
 - R9 rejects a dedicated bearer with Open5GS's generic GTP error message (cause only); the SMF logs
   `No Bearer` on receipt but keeps working. Including the bearer context with the cause would be cleaner.
 
@@ -95,7 +158,10 @@ described above; see `git log 7dfd9a3..main` for the complete list.
 Copyright (c) 2026 Franco Jesús Cahua Soto, for the changes made in this fork. Original Open5GS
 code remains copyright of its respective authors (see the headers of each file).
 
-## Narrowcast connected-mode uplink probe (experimental)
+## Narrowcast connected-mode uplink probe (superseded by R11)
+
+This probe came before R11 and is kept only to repeat the field test of 2026-12-16. It does nothing
+when `mme.gtpu` is set.
 
 CP1 advertises CP-CIoT in Attach/TAU for NB-IoT. To test uplink delivery, set
 `NARROWCAST_CP_PROBE=1` on the MME. This opt-in lab adapter accepts the
