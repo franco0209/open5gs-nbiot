@@ -1,5 +1,5 @@
 ies = []
-ies.append({ "iei" : "", "value" : "Control plane service type", "type" : "Control plane service type", "reference" : "9.9.3.47", "presence" : "M", "format" : "V", "length" : "1/2"})
+ies.append({ "iei" : "", "value" : "Control plane service type", "type" : "EPS control plane service type", "reference" : "9.9.3.47", "presence" : "M", "format" : "V", "length" : "1/2"})
 ies.append({ "iei" : "78", "value" : "ESM message container", "type" : "ESM message container", "reference" : "9.9.3.15", "presence" : "O", "format" : "TLV-E", "length" : "3-n"})
 ies.append({ "iei" : "67", "value" : "NAS message container", "type" : "EPS message container", "reference" : "9.9.3.22", "presence" : "O", "format" : "TLV", "length" : "4-253"})
 ies.append({ "iei" : "57", "value" : "EPS bearer context status", "type" : "EPS bearer context status", "reference" : "9.9.2.1", "presence" : "O", "format" : "TLV", "length" : "4"})

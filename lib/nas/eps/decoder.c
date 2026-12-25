@@ -1994,9 +1994,9 @@ int ogs_nas_eps_decode_control_plane_service_request(ogs_nas_eps_message_t *mess
 
     ogs_trace("[NAS] Decode CONTROL_PLANE_SERVICE_REQUEST\n");
 
-    size = ogs_nas_eps_decode_control_plane_service_type(&control_plane_service_request->control_plane_service_type, pkbuf);
+    size = ogs_nas_eps_decode_eps_control_plane_service_type(&control_plane_service_request->control_plane_service_type, pkbuf);
     if (size < 0) {
-        ogs_error("ogs_nas_eps_decode_control_plane_service_type() failed");
+        ogs_error("ogs_nas_eps_decode_eps_control_plane_service_type() failed");
         return size;
     }
 
@@ -4896,9 +4896,9 @@ int ogs_nas_eps_decode_esm_data_transport(ogs_nas_eps_message_t *message, ogs_pk
         case OGS_NAS_EPS_ESM_DATA_TRANSPORT_RELEASE_ASSISTANCE_INDICATION_TYPE:
             decoded--;
             ogs_assert(ogs_pkbuf_push(pkbuf, 1));
-            size = ogs_nas_eps_decode_release_assistance_indication(&esm_data_transport->release_assistance_indication, pkbuf);
+            size = ogs_nas_eps_decode_eps_release_assistance_indication(&esm_data_transport->release_assistance_indication, pkbuf);
             if (size < 0) {
-               ogs_error("ogs_nas_eps_decode_release_assistance_indication() failed");
+               ogs_error("ogs_nas_eps_decode_eps_release_assistance_indication() failed");
                return size;
             }
 

@@ -708,7 +708,7 @@ typedef struct ogs_nas_eps_extended_service_request_s {
 
 typedef struct ogs_nas_eps_control_plane_service_request_s {
     /* Mandatory fields */
-    ogs_nas_control_plane_service_type_t control_plane_service_type;
+    ogs_nas_eps_control_plane_service_type_t control_plane_service_type;
 
     /* Optional fields */
     uint64_t presencemask;
@@ -1642,7 +1642,7 @@ typedef struct ogs_nas_eps_esm_data_transport_s {
 
     /* Optional fields */
     uint64_t presencemask;
-    ogs_nas_release_assistance_indication_t release_assistance_indication;
+    ogs_nas_eps_release_assistance_indication_t release_assistance_indication;
 } ogs_nas_eps_esm_data_transport_t;
 
 

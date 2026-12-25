@@ -671,12 +671,12 @@ ED3(uint8_t type:4;,
  * M V 1/2 */
 #define OGS_NAS_CONTROL_PLANE_SERVICE_TYPE_MOBILE_ORIGINATING 0
 #define OGS_NAS_CONTROL_PLANE_SERVICE_TYPE_MOBILE_TERMINATING 1
-typedef struct ogs_nas_control_plane_service_type_s {
+typedef struct ogs_nas_eps_control_plane_service_type_s {
 ED4(uint8_t tsc:1;,
     uint8_t nas_key_set_identifier:3;,
     uint8_t active_flag:1;,
     uint8_t value:3;)
-} __attribute__ ((packed)) ogs_nas_control_plane_service_type_t;
+} __attribute__ ((packed)) ogs_nas_eps_control_plane_service_type_t;
 
 /* 9.9.3.48 DCN-ID
  * See subclause 10.5.5.35 in 3GPP TS 24.008.
@@ -1012,11 +1012,11 @@ typedef struct ogs_nas_user_data_container_s {
  * O TV 1 */
 #define OGS_NAS_DDX_NO_FURTHER_DATA 1
 #define OGS_NAS_DDX_SINGLE_DOWNLINK_DATA 2
-typedef struct ogs_nas_release_assistance_indication_s {
+typedef struct ogs_nas_eps_release_assistance_indication_s {
 ED3(uint8_t type:4;,
     uint8_t spare:2;,
     uint8_t ddx:2;)
-} __attribute__ ((packed)) ogs_nas_release_assistance_indication_t;
+} __attribute__ ((packed)) ogs_nas_eps_release_assistance_indication_t;
 
 /* 9.9.4.27 Header compression configuration status
  * O TLV 4 */

@@ -1666,7 +1666,7 @@ int ogs_nas_eps_encode_control_plane_service_request(ogs_pkbuf_t *pkbuf, ogs_nas
 
     ogs_trace("[NAS] Encode CONTROL_PLANE_SERVICE_REQUEST");
 
-    size = ogs_nas_eps_encode_control_plane_service_type(pkbuf, &control_plane_service_request->control_plane_service_type);
+    size = ogs_nas_eps_encode_eps_control_plane_service_type(pkbuf, &control_plane_service_request->control_plane_service_type);
     ogs_assert(size >= 0);
     encoded += size;
 
@@ -3746,7 +3746,7 @@ int ogs_nas_eps_encode_esm_data_transport(ogs_pkbuf_t *pkbuf, ogs_nas_eps_messag
     if (esm_data_transport->presencemask & OGS_NAS_EPS_ESM_DATA_TRANSPORT_RELEASE_ASSISTANCE_INDICATION_PRESENT) {
         esm_data_transport->release_assistance_indication.type = (OGS_NAS_EPS_ESM_DATA_TRANSPORT_RELEASE_ASSISTANCE_INDICATION_TYPE >> 4);
 
-        size = ogs_nas_eps_encode_release_assistance_indication(pkbuf, &esm_data_transport->release_assistance_indication);
+        size = ogs_nas_eps_encode_eps_release_assistance_indication(pkbuf, &esm_data_transport->release_assistance_indication);
         ogs_assert(size >= 0);
         encoded += size;
     }

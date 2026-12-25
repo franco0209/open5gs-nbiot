@@ -2472,35 +2472,35 @@ int ogs_nas_eps_encode_extended_drx_parameters(ogs_pkbuf_t *pkbuf, ogs_nas_exten
     return size;
 }
 
-/* 9.9.3.47 Control plane service type
+/* 9.9.3.47 EPS control plane service type
  * M V 1/2 */
-int ogs_nas_eps_decode_control_plane_service_type(ogs_nas_control_plane_service_type_t *control_plane_service_type, ogs_pkbuf_t *pkbuf)
+int ogs_nas_eps_decode_eps_control_plane_service_type(ogs_nas_eps_control_plane_service_type_t *eps_control_plane_service_type, ogs_pkbuf_t *pkbuf)
 {
-    int size = sizeof(ogs_nas_control_plane_service_type_t);
+    int size = sizeof(ogs_nas_eps_control_plane_service_type_t);
 
     if (ogs_pkbuf_pull(pkbuf, size) == NULL) {
        ogs_error("ogs_pkbuf_pull() failed [size:%d]", (int)size);
        return -1;
     }
 
-    memcpy(control_plane_service_type, pkbuf->data - size, size);
+    memcpy(eps_control_plane_service_type, pkbuf->data - size, size);
 
-    ogs_trace("  CONTROL_PLANE_SERVICE_TYPE - ");
+    ogs_trace("  EPS_CONTROL_PLANE_SERVICE_TYPE - ");
     ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
 
     return size;
 }
 
-int ogs_nas_eps_encode_control_plane_service_type(ogs_pkbuf_t *pkbuf, ogs_nas_control_plane_service_type_t *control_plane_service_type)
+int ogs_nas_eps_encode_eps_control_plane_service_type(ogs_pkbuf_t *pkbuf, ogs_nas_eps_control_plane_service_type_t *eps_control_plane_service_type)
 {
-    int size = sizeof(ogs_nas_control_plane_service_type_t);
-    ogs_nas_control_plane_service_type_t target;
+    int size = sizeof(ogs_nas_eps_control_plane_service_type_t);
+    ogs_nas_eps_control_plane_service_type_t target;
 
-    memcpy(&target, control_plane_service_type, size);
+    memcpy(&target, eps_control_plane_service_type, size);
     ogs_assert(ogs_pkbuf_pull(pkbuf, size));
     memcpy(pkbuf->data - size, &target, size);
 
-    ogs_trace("  CONTROL_PLANE_SERVICE_TYPE - ");
+    ogs_trace("  EPS_CONTROL_PLANE_SERVICE_TYPE - ");
     ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
 
     return size;
@@ -4290,33 +4290,33 @@ int ogs_nas_eps_encode_user_data_container(ogs_pkbuf_t *pkbuf, ogs_nas_user_data
     return user_data_container->length + sizeof(user_data_container->length);
 }
 
-/* 9.9.4.25 Release assistance indication
+/* 9.9.4.25 EPS release assistance indication
  * O TV 1 */
-int ogs_nas_eps_decode_release_assistance_indication(ogs_nas_release_assistance_indication_t *release_assistance_indication, ogs_pkbuf_t *pkbuf)
+int ogs_nas_eps_decode_eps_release_assistance_indication(ogs_nas_eps_release_assistance_indication_t *eps_release_assistance_indication, ogs_pkbuf_t *pkbuf)
 {
-    int size = sizeof(ogs_nas_release_assistance_indication_t);
+    int size = sizeof(ogs_nas_eps_release_assistance_indication_t);
 
     if (ogs_pkbuf_pull(pkbuf, size) == NULL) {
        ogs_error("ogs_pkbuf_pull() failed [size:%d]", (int)size);
        return -1;
     }
 
-    memcpy(release_assistance_indication, pkbuf->data - size, size);
+    memcpy(eps_release_assistance_indication, pkbuf->data - size, size);
 
-    ogs_trace("  RELEASE_ASSISTANCE_INDICATION - ");
+    ogs_trace("  EPS_RELEASE_ASSISTANCE_INDICATION - ");
     ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
 
     return size;
 }
 
-int ogs_nas_eps_encode_release_assistance_indication(ogs_pkbuf_t *pkbuf, ogs_nas_release_assistance_indication_t *release_assistance_indication)
+int ogs_nas_eps_encode_eps_release_assistance_indication(ogs_pkbuf_t *pkbuf, ogs_nas_eps_release_assistance_indication_t *eps_release_assistance_indication)
 {
-    int size = sizeof(ogs_nas_release_assistance_indication_t);
+    int size = sizeof(ogs_nas_eps_release_assistance_indication_t);
 
     ogs_assert(ogs_pkbuf_pull(pkbuf, size));
-    memcpy(pkbuf->data - size, release_assistance_indication, size);
+    memcpy(pkbuf->data - size, eps_release_assistance_indication, size);
 
-    ogs_trace("  RELEASE_ASSISTANCE_INDICATION - ");
+    ogs_trace("  EPS_RELEASE_ASSISTANCE_INDICATION - ");
     ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
 
     return size;
