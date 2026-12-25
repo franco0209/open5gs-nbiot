@@ -334,6 +334,11 @@ struct enb_ue_s {
 
     bool            part_of_s1_reset_requested;
 
+    /* NB-IoT R13: hay datos de bajada en camino hacia este UE */
+    bool            cp_downlink_pending;
+    /* NB-IoT R13: soltar la conexion tras los siguientes datos de bajada */
+    bool            cp_release_after_downlink;
+
     /* Related Context */
     ogs_pool_id_t   enb_id;
     ogs_pool_id_t   mme_ue_id;
@@ -991,6 +996,9 @@ typedef struct mme_bearer_s {
 
     ogs_qos_t       qos;
     ogs_tlv_octet_t tft;   /* Saved TFT */
+
+    /* NB-IoT R13: el SGW guarda datos desde que el UE estaba en reposo */
+    bool            cp_downlink_waiting;
 
 #define CLEAR_BEARER_ALL_TIMERS(__bEARER) \
     do { \

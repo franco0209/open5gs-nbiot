@@ -48,6 +48,16 @@ static bool destination_is_ue(mme_sess_t *sess, ogs_pkbuf_t *pkbuf)
     return false;
 }
 
+/* TS 24.301 5.3.1.2.2: el UE ha dicho que no espera nada mas */
+static void release_connection(enb_ue_t *enb_ue)
+{
+    if (enb_ue->relcause.group) /* ya se esta soltando */
+        return;
+    enb_ue->relcause.group = S1AP_Cause_PR_nas;
+    enb_ue->relcause.cause = S1AP_CauseNas_normal_release;
+    mme_send_release_access_bearer_or_ue_context_release(enb_ue);
+}
+
 /* Devuelve false si no hay UE conectado al otro lado del tunel */
 static bool send_to_ue(uint32_t teid, ogs_pkbuf_t *pkbuf)
 {
@@ -82,6 +92,10 @@ static bool send_to_ue(uint32_t teid, ogs_pkbuf_t *pkbuf)
     if (esmbuf)
         ogs_expect(OGS_OK ==
                 nas_eps_send_to_downlink_nas_transport(enb_ue, esmbuf));
+
+    enb_ue->cp_downlink_pending = false;
+    if (enb_ue->cp_release_after_downlink)
+        release_connection(enb_ue);
 
     return true;
 }
@@ -213,6 +227,11 @@ void mme_cp_open_path(enb_ue_t *enb_ue, mme_ue_t *mme_ue)
             mme_cp_set_path(bearer);
             ogs_list_add(&mme_ue->bearer_to_modify_list,
                     &bearer->to_modify_node);
+            /* Lo que el SGW le guardo mientras no se le podia avisar, o hasta
+             * que ha contestado al aviso */
+            if (bearer->cp_downlink_waiting)
+                enb_ue->cp_downlink_pending = true;
+            bearer->cp_downlink_waiting = false;
         }
     }
     /* Si ya hay una en camino lleva a este mismo MME. El SGW no contesta a dos
@@ -298,6 +317,19 @@ void mme_cp_handle_data(mme_ue_t *mme_ue,
             mme_ue->imsi_bcd, bearer->ebi, user_data->length);
     if (user_data->length)
         send_to_sgw(bearer, user_data->buffer, user_data->length);
+
+    /* R13, TS 24.301 6.6.4.2: el UE avisa de que ha terminado */
+    if (message->esm.esm_data_transport.presencemask &
+        OGS_NAS_EPS_ESM_DATA_TRANSPORT_RELEASE_ASSISTANCE_INDICATION_PRESENT) {
+        int ddx = message->esm.esm_data_transport.
+            release_assistance_indication.ddx;
+
+        if (ddx == OGS_NAS_DDX_NO_FURTHER_DATA && !enb_ue->cp_downlink_pending)
+            release_connection(enb_ue);
+        else if (ddx == OGS_NAS_DDX_NO_FURTHER_DATA ||
+                ddx == OGS_NAS_DDX_SINGLE_DOWNLINK_DATA)
+            enb_ue->cp_release_after_downlink = true;
+    }
 }
 
 /******************************************************************************

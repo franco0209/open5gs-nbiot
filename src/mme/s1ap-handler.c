@@ -33,6 +33,7 @@
 
 #include "mme-path.h"
 #include "mme-sm.h"
+#include "cp-ciot.h"
 
 static bool maximum_number_of_enbs_is_reached(void)
 {
@@ -1777,6 +1778,11 @@ void s1ap_handle_ue_context_release_request(
         ogs_assert(r != OGS_ERROR);
         return;
     }
+
+    /* NB-IoT R13: el MME ya la estaba soltando. El SGW no contesta a dos
+     * peticiones solapadas, y sin respuesta se pierde la sesion */
+    if (enb_ue->relcause.group && mme_cp_enabled(enb_ue))
+        return;
 
     enb_ue->relcause.group = Cause->present;
     enb_ue->relcause.cause = (int)Cause->choice.radioNetwork;
