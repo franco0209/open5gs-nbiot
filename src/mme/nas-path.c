@@ -22,6 +22,7 @@
 #include "esm-build.h"
 #include "emm-build.h"
 #include "nas-path.h"
+#include "cp-ciot.h"
 #include "mme-event.h"
 #include "mme-timer.h"
 #include "mme-sm.h"
@@ -174,6 +175,13 @@ int nas_eps_send_attach_accept(mme_ue_t *mme_ue)
      * or the UE radio capability ID, if any.
      */
     OGS_ASN_CLEAR_DATA(&mme_ue->ueRadioCapability);
+
+    if (mme_cp_enabled(enb_ue)) {
+        mme_cp_set_path(mme_default_bearer_in_sess(sess));
+        rv = nas_eps_send_to_downlink_nas_transport(enb_ue, emmbuf);
+        ogs_expect(rv == OGS_OK);
+        return rv;
+    }
 
     s1apbuf = s1ap_build_initial_context_setup_request(mme_ue, emmbuf);
     if (!s1apbuf) {
@@ -607,6 +615,13 @@ int nas_eps_send_activate_default_bearer_context_request(
         return OGS_ERROR;
     }
 
+    if (mme_cp_enabled(enb_ue)) {
+        mme_cp_set_path(bearer);
+        rv = nas_eps_send_to_downlink_nas_transport(enb_ue, esmbuf);
+        ogs_expect(rv == OGS_OK);
+        return rv;
+    }
+
     s1apbuf = s1ap_build_e_rab_setup_request(bearer, esmbuf);
     if (!s1apbuf) {
         ogs_error("s1ap_build_e_rab_setup_request() failed");
@@ -706,7 +721,7 @@ int nas_eps_send_modify_bearer_context_request(
         return OGS_ERROR;
     }
 
-    if (qos_presence == 1) {
+    if (qos_presence == 1 && !mme_cp_enabled(enb_ue)) {
         s1apbuf = s1ap_build_e_rab_modify_request(bearer, esmbuf);
         if (!s1apbuf) {
             ogs_error("s1ap_build_e_rab_modify_request() failed");
@@ -750,6 +765,12 @@ int nas_eps_send_deactivate_bearer_context_request(mme_bearer_t *bearer)
     if (!esmbuf) {
         ogs_error("esm_build_deactivate_bearer_context_request() failed");
         return OGS_ERROR;
+    }
+
+    if (mme_cp_enabled(enb_ue)) {
+        rv = nas_eps_send_to_downlink_nas_transport(enb_ue, esmbuf);
+        ogs_expect(rv == OGS_OK);
+        return rv;
     }
 
     s1apbuf = s1ap_build_e_rab_release_command(bearer, esmbuf,
@@ -867,7 +888,12 @@ int nas_eps_send_tau_accept(
     ogs_timer_start(mme_ue->t3450.timer,
             mme_timer_duration(mme_ue, MME_TIMER_T3450));
 
-    if (procedureCode == S1AP_ProcedureCode_id_InitialContextSetup) {
+    if (procedureCode == S1AP_ProcedureCode_id_InitialContextSetup &&
+        mme_cp_enabled(enb_ue)) {
+        rv = nas_eps_send_to_downlink_nas_transport(enb_ue, emmbuf);
+        ogs_expect(rv == OGS_OK);
+        mme_cp_open_path(enb_ue, mme_ue);
+    } else if (procedureCode == S1AP_ProcedureCode_id_InitialContextSetup) {
         ogs_pkbuf_t *s1apbuf = NULL;
         s1apbuf = s1ap_build_initial_context_setup_request(mme_ue, emmbuf);
         if (!s1apbuf) {

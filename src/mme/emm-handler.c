@@ -24,6 +24,7 @@
 
 #include "s1ap-path.h"
 #include "nas-path.h"
+#include "cp-ciot.h"
 #include "mme-fd-path.h"
 #include "mme-gtp-path.h"
 
@@ -703,6 +704,12 @@ int emm_handle_tau_request(
     /* Set EPS Update */
     memcpy(&mme_ue->nas_eps.update, eps_update_type,
             sizeof(ogs_nas_eps_update_type_t));
+    /* R12: con los datos por el plano de control, la conexion sigue tras el
+     * TAU si el UE lo pide ("signalling active") o si se le estaba avisando */
+    if (mme_cp_enabled(enb_ue) &&
+        (tau_request->additional_update_type.signalling_active_flag ||
+         MME_PAGING_ONGOING(mme_ue)))
+        mme_ue->nas_eps.update.active_flag = 1;
     mme_ue->nas_eps.type = MME_EPS_TYPE_TAU_REQUEST;
     ogs_debug("    UPDATE TYPE[%d] TSC[%d] KSI[%d] Active-flag[%d] VALUE[%d]",
             mme_ue->nas_eps.type,
