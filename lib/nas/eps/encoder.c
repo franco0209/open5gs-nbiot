@@ -28,7 +28,7 @@
 /*******************************************************************************
  * This file had been created by nas-message.py script v0.1.0
  * Please do not modify this file but regenerate it via script.
- * Created on: 2024-01-21 18:50:03.428897 by acetcom
+ * Created on: 2026-12-25 05:01:26.055695 by franco0209
  * from 24301-h90.docx
  ******************************************************************************/
 
@@ -44,8 +44,10 @@ int ogs_nas_eps_encode_tracking_area_update_request(ogs_pkbuf_t *pkbuf, ogs_nas_
 int ogs_nas_eps_encode_tracking_area_update_accept(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message);
 int ogs_nas_eps_encode_tracking_area_update_reject(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message);
 int ogs_nas_eps_encode_extended_service_request(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message);
+int ogs_nas_eps_encode_control_plane_service_request(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message);
 int ogs_nas_eps_encode_service_request(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message);
 int ogs_nas_eps_encode_service_reject(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message);
+int ogs_nas_eps_encode_service_accept(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message);
 int ogs_nas_eps_encode_guti_reallocation_command(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message);
 int ogs_nas_eps_encode_authentication_request(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message);
 int ogs_nas_eps_encode_authentication_response(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message);
@@ -83,6 +85,7 @@ int ogs_nas_eps_encode_bearer_resource_modification_request(ogs_pkbuf_t *pkbuf, 
 int ogs_nas_eps_encode_bearer_resource_modification_reject(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message);
 int ogs_nas_eps_encode_esm_information_response(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message);
 int ogs_nas_eps_encode_esm_status(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message);
+int ogs_nas_eps_encode_esm_data_transport(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message);
 int ogs_nas_eps_encode_attach_request(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message)
 {
     ogs_nas_eps_attach_request_t *attach_request = &message->emm.attach_request;
@@ -1655,6 +1658,79 @@ int ogs_nas_eps_encode_extended_service_request(ogs_pkbuf_t *pkbuf, ogs_nas_eps_
     return encoded;
 }
 
+int ogs_nas_eps_encode_control_plane_service_request(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message)
+{
+    ogs_nas_eps_control_plane_service_request_t *control_plane_service_request = &message->emm.control_plane_service_request;
+    int encoded = 0;
+    int size = 0;
+
+    ogs_trace("[NAS] Encode CONTROL_PLANE_SERVICE_REQUEST");
+
+    size = ogs_nas_eps_encode_control_plane_service_type(pkbuf, &control_plane_service_request->control_plane_service_type);
+    ogs_assert(size >= 0);
+    encoded += size;
+
+    if (control_plane_service_request->presencemask & OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_ESM_MESSAGE_CONTAINER_PRESENT) {
+        size = ogs_nas_eps_encode_optional_type(pkbuf, OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_ESM_MESSAGE_CONTAINER_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_eps_encode_esm_message_container(pkbuf, &control_plane_service_request->esm_message_container);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    if (control_plane_service_request->presencemask & OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_NAS_MESSAGE_CONTAINER_PRESENT) {
+        size = ogs_nas_eps_encode_optional_type(pkbuf, OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_NAS_MESSAGE_CONTAINER_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_eps_encode_eps_message_container(pkbuf, &control_plane_service_request->nas_message_container);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    if (control_plane_service_request->presencemask & OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_EPS_BEARER_CONTEXT_STATUS_PRESENT) {
+        size = ogs_nas_eps_encode_optional_type(pkbuf, OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_EPS_BEARER_CONTEXT_STATUS_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_eps_encode_eps_bearer_context_status(pkbuf, &control_plane_service_request->eps_bearer_context_status);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    if (control_plane_service_request->presencemask & OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_DEVICE_PROPERTIES_PRESENT) {
+        control_plane_service_request->device_properties.type = (OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_DEVICE_PROPERTIES_TYPE >> 4);
+
+        size = ogs_nas_eps_encode_device_properties(pkbuf, &control_plane_service_request->device_properties);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    if (control_plane_service_request->presencemask & OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_UE_REQUEST_TYPE_PRESENT) {
+        size = ogs_nas_eps_encode_optional_type(pkbuf, OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_UE_REQUEST_TYPE_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_eps_encode_ue_request_type(pkbuf, &control_plane_service_request->ue_request_type);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    if (control_plane_service_request->presencemask & OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_PAGING_RESTRICTION_PRESENT) {
+        size = ogs_nas_eps_encode_optional_type(pkbuf, OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_PAGING_RESTRICTION_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_eps_encode_paging_restriction(pkbuf, &control_plane_service_request->paging_restriction);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    return encoded;
+}
+
 int ogs_nas_eps_encode_service_request(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message)
 {
     ogs_nas_eps_service_request_t *service_request = &message->emm.service_request;
@@ -1742,6 +1818,67 @@ int ogs_nas_eps_encode_service_reject(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t 
         encoded += size;
 
         size = ogs_nas_eps_encode_tracking_area_identity_list(pkbuf, &service_reject->forbidden_tai_for_the_list_of_forbidden_tracking_areas_forregional_provision_of_service);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    return encoded;
+}
+
+int ogs_nas_eps_encode_service_accept(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message)
+{
+    ogs_nas_eps_service_accept_t *service_accept = &message->emm.service_accept;
+    int encoded = 0;
+    int size = 0;
+
+    ogs_trace("[NAS] Encode SERVICE_ACCEPT");
+
+    if (service_accept->presencemask & OGS_NAS_EPS_SERVICE_ACCEPT_EPS_BEARER_CONTEXT_STATUS_PRESENT) {
+        size = ogs_nas_eps_encode_optional_type(pkbuf, OGS_NAS_EPS_SERVICE_ACCEPT_EPS_BEARER_CONTEXT_STATUS_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_eps_encode_eps_bearer_context_status(pkbuf, &service_accept->eps_bearer_context_status);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    if (service_accept->presencemask & OGS_NAS_EPS_SERVICE_ACCEPT_T3448_VALUE_PRESENT) {
+        size = ogs_nas_eps_encode_optional_type(pkbuf, OGS_NAS_EPS_SERVICE_ACCEPT_T3448_VALUE_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_eps_encode_gprs_timer_2(pkbuf, &service_accept->t3448_value);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    if (service_accept->presencemask & OGS_NAS_EPS_SERVICE_ACCEPT_EPS_ADDITIONAL_REQUEST_RESULT_PRESENT) {
+        size = ogs_nas_eps_encode_optional_type(pkbuf, OGS_NAS_EPS_SERVICE_ACCEPT_EPS_ADDITIONAL_REQUEST_RESULT_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_eps_encode_eps_additional_request_result(pkbuf, &service_accept->eps_additional_request_result);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    if (service_accept->presencemask & OGS_NAS_EPS_SERVICE_ACCEPT_FORBIDDEN_TAI_FOR_THE_LIST_OF_FORBIDDEN_TRACKING_AREAS_FOR_ROAMING_PRESENT) {
+        size = ogs_nas_eps_encode_optional_type(pkbuf, OGS_NAS_EPS_SERVICE_ACCEPT_FORBIDDEN_TAI_FOR_THE_LIST_OF_FORBIDDEN_TRACKING_AREAS_FOR_ROAMING_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_eps_encode_tracking_area_identity_list(pkbuf, &service_accept->forbidden_tai_for_the_list_of_forbidden_tracking_areas_for_roaming);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    if (service_accept->presencemask & OGS_NAS_EPS_SERVICE_ACCEPT_FORBIDDEN_TAI_FOR_THE_LIST_OF_FORBIDDEN_TRACKING_AREAS_FORREGIONAL_PROVISION_OF_SERVICE_PRESENT) {
+        size = ogs_nas_eps_encode_optional_type(pkbuf, OGS_NAS_EPS_SERVICE_ACCEPT_FORBIDDEN_TAI_FOR_THE_LIST_OF_FORBIDDEN_TRACKING_AREAS_FORREGIONAL_PROVISION_OF_SERVICE_TYPE);
+        ogs_assert(size >= 0);
+        encoded += size;
+
+        size = ogs_nas_eps_encode_tracking_area_identity_list(pkbuf, &service_accept->forbidden_tai_for_the_list_of_forbidden_tracking_areas_forregional_provision_of_service);
         ogs_assert(size >= 0);
         encoded += size;
     }
@@ -3594,6 +3731,29 @@ int ogs_nas_eps_encode_esm_status(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *mes
     return encoded;
 }
 
+int ogs_nas_eps_encode_esm_data_transport(ogs_pkbuf_t *pkbuf, ogs_nas_eps_message_t *message)
+{
+    ogs_nas_eps_esm_data_transport_t *esm_data_transport = &message->esm.esm_data_transport;
+    int encoded = 0;
+    int size = 0;
+
+    ogs_trace("[NAS] Encode ESM_DATA_TRANSPORT");
+
+    size = ogs_nas_eps_encode_user_data_container(pkbuf, &esm_data_transport->user_data_container);
+    ogs_assert(size >= 0);
+    encoded += size;
+
+    if (esm_data_transport->presencemask & OGS_NAS_EPS_ESM_DATA_TRANSPORT_RELEASE_ASSISTANCE_INDICATION_PRESENT) {
+        esm_data_transport->release_assistance_indication.type = (OGS_NAS_EPS_ESM_DATA_TRANSPORT_RELEASE_ASSISTANCE_INDICATION_TYPE >> 4);
+
+        size = ogs_nas_eps_encode_release_assistance_indication(pkbuf, &esm_data_transport->release_assistance_indication);
+        ogs_assert(size >= 0);
+        encoded += size;
+    }
+
+    return encoded;
+}
+
 ogs_pkbuf_t *ogs_nas_emm_encode(ogs_nas_eps_message_t *message)
 {
     ogs_pkbuf_t *pkbuf = NULL;
@@ -3679,8 +3839,18 @@ ogs_pkbuf_t *ogs_nas_emm_encode(ogs_nas_eps_message_t *message)
         ogs_assert(size >= 0);
         encoded += size;
         break;
+    case OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST:
+        size = ogs_nas_eps_encode_control_plane_service_request(pkbuf, message);
+        ogs_assert(size >= 0);
+        encoded += size;
+        break;
     case OGS_NAS_EPS_SERVICE_REJECT:
         size = ogs_nas_eps_encode_service_reject(pkbuf, message);
+        ogs_assert(size >= 0);
+        encoded += size;
+        break;
+    case OGS_NAS_EPS_SERVICE_ACCEPT:
+        size = ogs_nas_eps_encode_service_accept(pkbuf, message);
         ogs_assert(size >= 0);
         encoded += size;
         break;
@@ -3911,6 +4081,11 @@ ogs_pkbuf_t *ogs_nas_esm_encode(ogs_nas_eps_message_t *message)
         break;
     case OGS_NAS_EPS_ESM_STATUS:
         size = ogs_nas_eps_encode_esm_status(pkbuf, message);
+        ogs_assert(size >= 0);
+        encoded += size;
+        break;
+    case OGS_NAS_EPS_ESM_DATA_TRANSPORT:
+        size = ogs_nas_eps_encode_esm_data_transport(pkbuf, message);
         ogs_assert(size >= 0);
         encoded += size;
         break;

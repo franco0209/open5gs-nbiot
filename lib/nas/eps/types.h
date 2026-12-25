@@ -665,6 +665,19 @@ ED3(uint8_t type:4;,
     uint8_t guti_type:1;)
 } __attribute__ ((packed)) ogs_nas_guti_type_t;
 
+/* 9.9.3.47 Control plane service type
+ * M V 1/2
+ * 9.9.3.21 NAS key set identifier
+ * M V 1/2 */
+#define OGS_NAS_CONTROL_PLANE_SERVICE_TYPE_MOBILE_ORIGINATING 0
+#define OGS_NAS_CONTROL_PLANE_SERVICE_TYPE_MOBILE_TERMINATING 1
+typedef struct ogs_nas_control_plane_service_type_s {
+ED4(uint8_t tsc:1;,
+    uint8_t nas_key_set_identifier:3;,
+    uint8_t active_flag:1;,
+    uint8_t value:3;)
+} __attribute__ ((packed)) ogs_nas_control_plane_service_type_t;
+
 /* 9.9.3.48 DCN-ID
  * See subclause 10.5.5.35 in 3GPP TS 24.008.
  * O TLV 4
@@ -987,6 +1000,23 @@ ED4(uint8_t type:4;,
     uint8_t utran_via_wlan_acceptable:1;,
     uint8_t e_utran_via_wlan_acceptable:1;)
 } __attribute__ ((packed)) ogs_nas_wlan_offload_acceptability_t;
+
+/* 9.9.4.24 User data container
+ * M LV-E 2-n */
+typedef struct ogs_nas_user_data_container_s {
+    uint16_t length;
+    void *buffer;
+} ogs_nas_user_data_container_t;
+
+/* 9.9.4.25 Release assistance indication
+ * O TV 1 */
+#define OGS_NAS_DDX_NO_FURTHER_DATA 1
+#define OGS_NAS_DDX_SINGLE_DOWNLINK_DATA 2
+typedef struct ogs_nas_release_assistance_indication_s {
+ED3(uint8_t type:4;,
+    uint8_t spare:2;,
+    uint8_t ddx:2;)
+} __attribute__ ((packed)) ogs_nas_release_assistance_indication_t;
 
 /* 9.9.4.27 Header compression configuration status
  * O TLV 4 */

@@ -172,7 +172,9 @@ msg_list["TRACKING AREA UPDATE COMPLETE"] = { "type" : "74" }
 msg_list["TRACKING AREA UPDATE REJECT"] = { "type" : "75" }
 msg_list["EXTENDED SERVICE REQUEST"] = { "type" : "76" }
 msg_list["SERVICE REQUEST"] = { "type" : "77.1" }
+msg_list["CONTROL PLANE SERVICE REQUEST"] = { "type" : "77" }
 msg_list["SERVICE REJECT"] = { "type" : "78" }
+msg_list["SERVICE ACCEPT"] = { "type" : "79" }
 msg_list["GUTI REALLOCATION COMMAND"] = { "type" : "80" }
 msg_list["GUTI REALLOCATION COMPLETE"] = { "type" : "81" }
 msg_list["AUTHENTICATION REQUEST"] = { "type" : "82" }
@@ -214,6 +216,7 @@ msg_list["BEARER RESOURCE MODIFICATION REJECT"] = { "type" : "215" }
 msg_list["ESM INFORMATION REQUEST"] = { "type" : "217" }
 msg_list["ESM INFORMATION RESPONSE"] = { "type" : "218" }
 msg_list["ESM STATUS"] = { "type" : "232" }
+msg_list["ESM DATA TRANSPORT"] = { "type" : "235" }
 
 # Table number for Message List
 msg_list["ATTACH ACCEPT"]["table"] = 0
@@ -248,6 +251,8 @@ msg_list["TRACKING AREA UPDATE REQUEST"]["table"] = 30
 msg_list["UPLINK NAS TRANSPORT"]["table"] = 31
 msg_list["DOWNLINK GENERIC NAS TRANSPORT"]["table"] = 32
 msg_list["UPLINK GENERIC NAS TRANSPORT"]["table"] = 33
+msg_list["CONTROL PLANE SERVICE REQUEST"]["table"] = 34
+msg_list["SERVICE ACCEPT"]["table"] = 35
 
 msg_list["ACTIVATE DEDICATED EPS BEARER CONTEXT ACCEPT"]["table"] = 36
 msg_list["ACTIVATE DEDICATED EPS BEARER CONTEXT REJECT"]["table"] = 37
@@ -271,6 +276,7 @@ msg_list["PDN CONNECTIVITY REJECT"]["table"] = 56
 msg_list["PDN CONNECTIVITY REQUEST"]["table"] = 57
 msg_list["PDN DISCONNECT REJECT"]["table"] = 58
 msg_list["PDN DISCONNECT REQUEST"]["table"] = 59
+msg_list["ESM DATA TRANSPORT"]["table"] = 62
 
 for key in msg_list.keys():
     if "table" not in msg_list[key].keys():

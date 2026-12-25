@@ -68,11 +68,12 @@ extern "C" {
 typedef struct ogs_nas_security_header_type_s {
     union {
         struct {
-        ED5(uint8_t integrity_protected:1;,
+        ED6(uint8_t integrity_protected:1;,
             uint8_t ciphered:1;,
             uint8_t new_security_context:1;,
             uint8_t service_request:1;,
-            uint8_t reserved:4;)
+            uint8_t partially_ciphered:1;,
+            uint8_t reserved:3;)
         };
         uint8_t type;
     };

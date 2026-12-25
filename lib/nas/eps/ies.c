@@ -28,7 +28,7 @@
 /*******************************************************************************
  * This file had been created by nas-message.py script v0.1.0
  * Please do not modify this file but regenerate it via script.
- * Created on: 2024-12-11 21:08:02.462921 by acetcom
+ * Created on: 2026-12-25 05:01:26.005944 by franco0209
  * from 24301-h90.docx
  ******************************************************************************/
 
@@ -1229,7 +1229,7 @@ int ogs_nas_eps_encode_key_set_identifier(ogs_pkbuf_t *pkbuf, ogs_nas_key_set_id
 }
 
 /* 9.9.3.22 EPS message container
- * M LV 3-252 */
+ * O TLV 4-253 */
 int ogs_nas_eps_decode_eps_message_container(ogs_nas_eps_message_container_t *eps_message_container, ogs_pkbuf_t *pkbuf)
 {
     int size = 0;
@@ -2467,6 +2467,40 @@ int ogs_nas_eps_encode_extended_drx_parameters(ogs_pkbuf_t *pkbuf, ogs_nas_exten
     memcpy(pkbuf->data - size, &target, size);
 
     ogs_trace("  EXTENDED_DRX_PARAMETERS - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
+
+    return size;
+}
+
+/* 9.9.3.47 Control plane service type
+ * M V 1/2 */
+int ogs_nas_eps_decode_control_plane_service_type(ogs_nas_control_plane_service_type_t *control_plane_service_type, ogs_pkbuf_t *pkbuf)
+{
+    int size = sizeof(ogs_nas_control_plane_service_type_t);
+
+    if (ogs_pkbuf_pull(pkbuf, size) == NULL) {
+       ogs_error("ogs_pkbuf_pull() failed [size:%d]", (int)size);
+       return -1;
+    }
+
+    memcpy(control_plane_service_type, pkbuf->data - size, size);
+
+    ogs_trace("  CONTROL_PLANE_SERVICE_TYPE - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
+
+    return size;
+}
+
+int ogs_nas_eps_encode_control_plane_service_type(ogs_pkbuf_t *pkbuf, ogs_nas_control_plane_service_type_t *control_plane_service_type)
+{
+    int size = sizeof(ogs_nas_control_plane_service_type_t);
+    ogs_nas_control_plane_service_type_t target;
+
+    memcpy(&target, control_plane_service_type, size);
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    memcpy(pkbuf->data - size, &target, size);
+
+    ogs_trace("  CONTROL_PLANE_SERVICE_TYPE - ");
     ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
 
     return size;
@@ -4198,6 +4232,91 @@ int ogs_nas_eps_encode_control_plane_only_indication(ogs_pkbuf_t *pkbuf, ogs_nas
     memcpy(pkbuf->data - size, control_plane_only_indication, size);
 
     ogs_trace("  CONTROL_PLANE_ONLY_INDICATION - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
+
+    return size;
+}
+
+/* 9.9.4.24 User data container
+ * M LV-E 2-n */
+int ogs_nas_eps_decode_user_data_container(ogs_nas_user_data_container_t *user_data_container, ogs_pkbuf_t *pkbuf)
+{
+    int size = 0;
+    ogs_nas_user_data_container_t *source = NULL;
+
+    if (pkbuf->len < 2) {
+       ogs_error("Not enough pkbuf [len:%d]", pkbuf->len);
+       return -1;
+    }
+
+    source = (ogs_nas_user_data_container_t *)pkbuf->data;
+
+    user_data_container->length = be16toh(source->length);
+    size = user_data_container->length + sizeof(user_data_container->length);
+
+    if (ogs_pkbuf_pull(pkbuf, size) == NULL) {
+       ogs_error("ogs_pkbuf_pull() failed [size:%d]", (int)size);
+       return -1;
+    }
+
+    user_data_container->buffer = pkbuf->data - size + sizeof(user_data_container->length);
+
+    ogs_trace("  USER_DATA_CONTAINER - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, (void*)user_data_container->buffer, user_data_container->length);
+
+    return size;
+}
+
+int ogs_nas_eps_encode_user_data_container(ogs_pkbuf_t *pkbuf, ogs_nas_user_data_container_t *user_data_container)
+{
+    int size = 0;
+    int target;
+
+    ogs_assert(user_data_container);
+    ogs_assert(user_data_container->buffer);
+
+    size = sizeof(user_data_container->length);
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    target = htobe16(user_data_container->length);
+    memcpy(pkbuf->data - size, &target, size);
+
+    size = user_data_container->length;
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    memcpy(pkbuf->data - size, user_data_container->buffer, size);
+
+    ogs_trace("  USER_DATA_CONTAINER - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
+
+    return user_data_container->length + sizeof(user_data_container->length);
+}
+
+/* 9.9.4.25 Release assistance indication
+ * O TV 1 */
+int ogs_nas_eps_decode_release_assistance_indication(ogs_nas_release_assistance_indication_t *release_assistance_indication, ogs_pkbuf_t *pkbuf)
+{
+    int size = sizeof(ogs_nas_release_assistance_indication_t);
+
+    if (ogs_pkbuf_pull(pkbuf, size) == NULL) {
+       ogs_error("ogs_pkbuf_pull() failed [size:%d]", (int)size);
+       return -1;
+    }
+
+    memcpy(release_assistance_indication, pkbuf->data - size, size);
+
+    ogs_trace("  RELEASE_ASSISTANCE_INDICATION - ");
+    ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
+
+    return size;
+}
+
+int ogs_nas_eps_encode_release_assistance_indication(ogs_pkbuf_t *pkbuf, ogs_nas_release_assistance_indication_t *release_assistance_indication)
+{
+    int size = sizeof(ogs_nas_release_assistance_indication_t);
+
+    ogs_assert(ogs_pkbuf_pull(pkbuf, size));
+    memcpy(pkbuf->data - size, release_assistance_indication, size);
+
+    ogs_trace("  RELEASE_ASSISTANCE_INDICATION - ");
     ogs_log_hexdump(OGS_LOG_TRACE, pkbuf->data - size, size);
 
     return size;

@@ -28,7 +28,7 @@
 /*******************************************************************************
  * This file had been created by nas-message.py script v0.1.0
  * Please do not modify this file but regenerate it via script.
- * Created on: 2024-01-21 18:50:03.417367 by acetcom
+ * Created on: 2026-12-25 05:01:26.033638 by franco0209
  * from 24301-h90.docx
  ******************************************************************************/
 
@@ -44,8 +44,10 @@ int ogs_nas_eps_decode_tracking_area_update_request(ogs_nas_eps_message_t *messa
 int ogs_nas_eps_decode_tracking_area_update_accept(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf);
 int ogs_nas_eps_decode_tracking_area_update_reject(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf);
 int ogs_nas_eps_decode_extended_service_request(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf);
+int ogs_nas_eps_decode_control_plane_service_request(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf);
 int ogs_nas_eps_decode_service_request(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf);
 int ogs_nas_eps_decode_service_reject(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf);
+int ogs_nas_eps_decode_service_accept(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf);
 int ogs_nas_eps_decode_guti_reallocation_command(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf);
 int ogs_nas_eps_decode_authentication_request(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf);
 int ogs_nas_eps_decode_authentication_response(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf);
@@ -83,6 +85,7 @@ int ogs_nas_eps_decode_bearer_resource_modification_request(ogs_nas_eps_message_
 int ogs_nas_eps_decode_bearer_resource_modification_reject(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf);
 int ogs_nas_eps_decode_esm_information_response(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf);
 int ogs_nas_eps_decode_esm_status(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf);
+int ogs_nas_eps_decode_esm_data_transport(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf);
 int ogs_nas_eps_decode_attach_request(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf)
 {
     ogs_nas_eps_attach_request_t *attach_request = &message->emm.attach_request;
@@ -1983,6 +1986,105 @@ int ogs_nas_eps_decode_extended_service_request(ogs_nas_eps_message_t *message, 
     return decoded;
 }
 
+int ogs_nas_eps_decode_control_plane_service_request(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf)
+{
+    ogs_nas_eps_control_plane_service_request_t *control_plane_service_request = &message->emm.control_plane_service_request;
+    int decoded = 0;
+    int size = 0;
+
+    ogs_trace("[NAS] Decode CONTROL_PLANE_SERVICE_REQUEST\n");
+
+    size = ogs_nas_eps_decode_control_plane_service_type(&control_plane_service_request->control_plane_service_type, pkbuf);
+    if (size < 0) {
+        ogs_error("ogs_nas_eps_decode_control_plane_service_type() failed");
+        return size;
+    }
+
+    decoded += size;
+
+    while (pkbuf->len > 0) {
+        uint8_t *buffer = pkbuf->data;
+        uint8_t type = (*buffer) >= 0x80 ? ((*buffer) & 0xf0) : (*buffer);
+
+        size = sizeof(uint8_t);
+        if (ogs_pkbuf_pull(pkbuf, size) == NULL) {
+           ogs_error("ogs_pkbuf_pull() failed [size:%d]", (int)size);
+           return OGS_ERROR;
+        }
+        decoded += size;
+
+        switch (type) {
+        case OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_ESM_MESSAGE_CONTAINER_TYPE:
+            size = ogs_nas_eps_decode_esm_message_container(&control_plane_service_request->esm_message_container, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_eps_decode_esm_message_container() failed");
+               return size;
+            }
+
+            control_plane_service_request->presencemask |= OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_ESM_MESSAGE_CONTAINER_PRESENT;
+            decoded += size;
+            break;
+        case OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_NAS_MESSAGE_CONTAINER_TYPE:
+            size = ogs_nas_eps_decode_eps_message_container(&control_plane_service_request->nas_message_container, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_eps_decode_eps_message_container() failed");
+               return size;
+            }
+
+            control_plane_service_request->presencemask |= OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_NAS_MESSAGE_CONTAINER_PRESENT;
+            decoded += size;
+            break;
+        case OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_EPS_BEARER_CONTEXT_STATUS_TYPE:
+            size = ogs_nas_eps_decode_eps_bearer_context_status(&control_plane_service_request->eps_bearer_context_status, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_eps_decode_eps_bearer_context_status() failed");
+               return size;
+            }
+
+            control_plane_service_request->presencemask |= OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_EPS_BEARER_CONTEXT_STATUS_PRESENT;
+            decoded += size;
+            break;
+        case OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_DEVICE_PROPERTIES_TYPE:
+            decoded--;
+            ogs_assert(ogs_pkbuf_push(pkbuf, 1));
+            size = ogs_nas_eps_decode_device_properties(&control_plane_service_request->device_properties, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_eps_decode_device_properties() failed");
+               return size;
+            }
+
+            control_plane_service_request->presencemask |= OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_DEVICE_PROPERTIES_PRESENT;
+            decoded += size;
+            break;
+        case OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_UE_REQUEST_TYPE_TYPE:
+            size = ogs_nas_eps_decode_ue_request_type(&control_plane_service_request->ue_request_type, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_eps_decode_ue_request_type() failed");
+               return size;
+            }
+
+            control_plane_service_request->presencemask |= OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_UE_REQUEST_TYPE_PRESENT;
+            decoded += size;
+            break;
+        case OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_PAGING_RESTRICTION_TYPE:
+            size = ogs_nas_eps_decode_paging_restriction(&control_plane_service_request->paging_restriction, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_eps_decode_paging_restriction() failed");
+               return size;
+            }
+
+            control_plane_service_request->presencemask |= OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_PAGING_RESTRICTION_PRESENT;
+            decoded += size;
+            break;
+        default:
+            ogs_warn("Unknown type(0x%x) or not implemented\n", type);
+            break;
+        }
+    }
+
+    return decoded;
+}
+
 int ogs_nas_eps_decode_service_request(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf)
 {
     ogs_nas_eps_service_request_t *service_request = &message->emm.service_request;
@@ -2096,6 +2198,85 @@ int ogs_nas_eps_decode_service_reject(ogs_nas_eps_message_t *message, ogs_pkbuf_
             }
 
             service_reject->presencemask |= OGS_NAS_EPS_SERVICE_REJECT_FORBIDDEN_TAI_FOR_THE_LIST_OF_FORBIDDEN_TRACKING_AREAS_FORREGIONAL_PROVISION_OF_SERVICE_PRESENT;
+            decoded += size;
+            break;
+        default:
+            ogs_warn("Unknown type(0x%x) or not implemented\n", type);
+            break;
+        }
+    }
+
+    return decoded;
+}
+
+int ogs_nas_eps_decode_service_accept(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf)
+{
+    ogs_nas_eps_service_accept_t *service_accept = &message->emm.service_accept;
+    int decoded = 0;
+    int size = 0;
+
+    ogs_trace("[NAS] Decode SERVICE_ACCEPT\n");
+
+    while (pkbuf->len > 0) {
+        uint8_t *buffer = pkbuf->data;
+        uint8_t type = (*buffer) >= 0x80 ? ((*buffer) & 0xf0) : (*buffer);
+
+        size = sizeof(uint8_t);
+        if (ogs_pkbuf_pull(pkbuf, size) == NULL) {
+           ogs_error("ogs_pkbuf_pull() failed [size:%d]", (int)size);
+           return OGS_ERROR;
+        }
+        decoded += size;
+
+        switch (type) {
+        case OGS_NAS_EPS_SERVICE_ACCEPT_EPS_BEARER_CONTEXT_STATUS_TYPE:
+            size = ogs_nas_eps_decode_eps_bearer_context_status(&service_accept->eps_bearer_context_status, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_eps_decode_eps_bearer_context_status() failed");
+               return size;
+            }
+
+            service_accept->presencemask |= OGS_NAS_EPS_SERVICE_ACCEPT_EPS_BEARER_CONTEXT_STATUS_PRESENT;
+            decoded += size;
+            break;
+        case OGS_NAS_EPS_SERVICE_ACCEPT_T3448_VALUE_TYPE:
+            size = ogs_nas_eps_decode_gprs_timer_2(&service_accept->t3448_value, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_eps_decode_gprs_timer_2() failed");
+               return size;
+            }
+
+            service_accept->presencemask |= OGS_NAS_EPS_SERVICE_ACCEPT_T3448_VALUE_PRESENT;
+            decoded += size;
+            break;
+        case OGS_NAS_EPS_SERVICE_ACCEPT_EPS_ADDITIONAL_REQUEST_RESULT_TYPE:
+            size = ogs_nas_eps_decode_eps_additional_request_result(&service_accept->eps_additional_request_result, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_eps_decode_eps_additional_request_result() failed");
+               return size;
+            }
+
+            service_accept->presencemask |= OGS_NAS_EPS_SERVICE_ACCEPT_EPS_ADDITIONAL_REQUEST_RESULT_PRESENT;
+            decoded += size;
+            break;
+        case OGS_NAS_EPS_SERVICE_ACCEPT_FORBIDDEN_TAI_FOR_THE_LIST_OF_FORBIDDEN_TRACKING_AREAS_FOR_ROAMING_TYPE:
+            size = ogs_nas_eps_decode_tracking_area_identity_list(&service_accept->forbidden_tai_for_the_list_of_forbidden_tracking_areas_for_roaming, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_eps_decode_tracking_area_identity_list() failed");
+               return size;
+            }
+
+            service_accept->presencemask |= OGS_NAS_EPS_SERVICE_ACCEPT_FORBIDDEN_TAI_FOR_THE_LIST_OF_FORBIDDEN_TRACKING_AREAS_FOR_ROAMING_PRESENT;
+            decoded += size;
+            break;
+        case OGS_NAS_EPS_SERVICE_ACCEPT_FORBIDDEN_TAI_FOR_THE_LIST_OF_FORBIDDEN_TRACKING_AREAS_FORREGIONAL_PROVISION_OF_SERVICE_TYPE:
+            size = ogs_nas_eps_decode_tracking_area_identity_list(&service_accept->forbidden_tai_for_the_list_of_forbidden_tracking_areas_forregional_provision_of_service, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_eps_decode_tracking_area_identity_list() failed");
+               return size;
+            }
+
+            service_accept->presencemask |= OGS_NAS_EPS_SERVICE_ACCEPT_FORBIDDEN_TAI_FOR_THE_LIST_OF_FORBIDDEN_TRACKING_AREAS_FORREGIONAL_PROVISION_OF_SERVICE_PRESENT;
             decoded += size;
             break;
         default:
@@ -4684,6 +4865,55 @@ int ogs_nas_eps_decode_esm_status(ogs_nas_eps_message_t *message, ogs_pkbuf_t *p
     return decoded;
 }
 
+int ogs_nas_eps_decode_esm_data_transport(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf)
+{
+    ogs_nas_eps_esm_data_transport_t *esm_data_transport = &message->esm.esm_data_transport;
+    int decoded = 0;
+    int size = 0;
+
+    ogs_trace("[NAS] Decode ESM_DATA_TRANSPORT\n");
+
+    size = ogs_nas_eps_decode_user_data_container(&esm_data_transport->user_data_container, pkbuf);
+    if (size < 0) {
+        ogs_error("ogs_nas_eps_decode_user_data_container() failed");
+        return size;
+    }
+
+    decoded += size;
+
+    while (pkbuf->len > 0) {
+        uint8_t *buffer = pkbuf->data;
+        uint8_t type = (*buffer) >= 0x80 ? ((*buffer) & 0xf0) : (*buffer);
+
+        size = sizeof(uint8_t);
+        if (ogs_pkbuf_pull(pkbuf, size) == NULL) {
+           ogs_error("ogs_pkbuf_pull() failed [size:%d]", (int)size);
+           return OGS_ERROR;
+        }
+        decoded += size;
+
+        switch (type) {
+        case OGS_NAS_EPS_ESM_DATA_TRANSPORT_RELEASE_ASSISTANCE_INDICATION_TYPE:
+            decoded--;
+            ogs_assert(ogs_pkbuf_push(pkbuf, 1));
+            size = ogs_nas_eps_decode_release_assistance_indication(&esm_data_transport->release_assistance_indication, pkbuf);
+            if (size < 0) {
+               ogs_error("ogs_nas_eps_decode_release_assistance_indication() failed");
+               return size;
+            }
+
+            esm_data_transport->presencemask |= OGS_NAS_EPS_ESM_DATA_TRANSPORT_RELEASE_ASSISTANCE_INDICATION_PRESENT;
+            decoded += size;
+            break;
+        default:
+            ogs_warn("Unknown type(0x%x) or not implemented\n", type);
+            break;
+        }
+    }
+
+    return decoded;
+}
+
 int ogs_nas_emm_decode(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf)
 {
     int size = 0;
@@ -4799,10 +5029,28 @@ int ogs_nas_emm_decode(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf)
 
         decoded += size;
         break;
+    case OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST:
+        size = ogs_nas_eps_decode_control_plane_service_request(message, pkbuf);
+        if (size < 0) {
+           ogs_error("ogs_nas_5gs_decode_control_plane_service_request() failed");
+           return size;
+        }
+
+        decoded += size;
+        break;
     case OGS_NAS_EPS_SERVICE_REJECT:
         size = ogs_nas_eps_decode_service_reject(message, pkbuf);
         if (size < 0) {
            ogs_error("ogs_nas_5gs_decode_service_reject() failed");
+           return size;
+        }
+
+        decoded += size;
+        break;
+    case OGS_NAS_EPS_SERVICE_ACCEPT:
+        size = ogs_nas_eps_decode_service_accept(message, pkbuf);
+        if (size < 0) {
+           ogs_error("ogs_nas_5gs_decode_service_accept() failed");
            return size;
         }
 
@@ -5172,6 +5420,15 @@ int ogs_nas_esm_decode(ogs_nas_eps_message_t *message, ogs_pkbuf_t *pkbuf)
         size = ogs_nas_eps_decode_esm_status(message, pkbuf);
         if (size < 0) {
            ogs_error("ogs_nas_5gs_decode_esm_status() failed");
+           return size;
+        }
+
+        decoded += size;
+        break;
+    case OGS_NAS_EPS_ESM_DATA_TRANSPORT:
+        size = ogs_nas_eps_decode_esm_data_transport(message, pkbuf);
+        if (size < 0) {
+           ogs_error("ogs_nas_5gs_decode_esm_data_transport() failed");
            return size;
         }
 

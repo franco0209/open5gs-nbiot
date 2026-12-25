@@ -28,7 +28,7 @@
 /*******************************************************************************
  * This file had been created by nas-message.py script v0.1.0
  * Please do not modify this file but regenerate it via script.
- * Created on: 2024-01-21 18:50:03.409367 by acetcom
+ * Created on: 2026-12-25 05:01:26.018446 by franco0209
  * from 24301-h90.docx
  ******************************************************************************/
 
@@ -79,7 +79,9 @@ ED2(uint8_t security_header_type:4;,
 #define OGS_NAS_EPS_TRACKING_AREA_UPDATE_COMPLETE 74
 #define OGS_NAS_EPS_TRACKING_AREA_UPDATE_REJECT 75
 #define OGS_NAS_EPS_EXTENDED_SERVICE_REQUEST 76
+#define OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST 77
 #define OGS_NAS_EPS_SERVICE_REJECT 78
+#define OGS_NAS_EPS_SERVICE_ACCEPT 79
 #define OGS_NAS_EPS_GUTI_REALLOCATION_COMMAND 80
 #define OGS_NAS_EPS_GUTI_REALLOCATION_COMPLETE 81
 #define OGS_NAS_EPS_AUTHENTICATION_REQUEST 82
@@ -120,6 +122,7 @@ ED2(uint8_t security_header_type:4;,
 #define OGS_NAS_EPS_ESM_INFORMATION_REQUEST 217
 #define OGS_NAS_EPS_ESM_INFORMATION_RESPONSE 218
 #define OGS_NAS_EPS_ESM_STATUS 232
+#define OGS_NAS_EPS_ESM_DATA_TRANSPORT 235
 
 
 /*******************************************************
@@ -688,6 +691,37 @@ typedef struct ogs_nas_eps_extended_service_request_s {
 
 
 /*******************************************************
+ * CONTROL PLANE SERVICE REQUEST
+ ******************************************************/
+#define OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_ESM_MESSAGE_CONTAINER_PRESENT ((uint64_t)1<<0)
+#define OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_NAS_MESSAGE_CONTAINER_PRESENT ((uint64_t)1<<1)
+#define OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_EPS_BEARER_CONTEXT_STATUS_PRESENT ((uint64_t)1<<2)
+#define OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_DEVICE_PROPERTIES_PRESENT ((uint64_t)1<<3)
+#define OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_UE_REQUEST_TYPE_PRESENT ((uint64_t)1<<4)
+#define OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_PAGING_RESTRICTION_PRESENT ((uint64_t)1<<5)
+#define OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_ESM_MESSAGE_CONTAINER_TYPE 0x78
+#define OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_NAS_MESSAGE_CONTAINER_TYPE 0x67
+#define OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_EPS_BEARER_CONTEXT_STATUS_TYPE 0x57
+#define OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_DEVICE_PROPERTIES_TYPE 0xD0
+#define OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_UE_REQUEST_TYPE_TYPE 0x29
+#define OGS_NAS_EPS_CONTROL_PLANE_SERVICE_REQUEST_PAGING_RESTRICTION_TYPE 0x28
+
+typedef struct ogs_nas_eps_control_plane_service_request_s {
+    /* Mandatory fields */
+    ogs_nas_control_plane_service_type_t control_plane_service_type;
+
+    /* Optional fields */
+    uint64_t presencemask;
+    ogs_nas_esm_message_container_t esm_message_container;
+    ogs_nas_eps_message_container_t nas_message_container;
+    ogs_nas_eps_bearer_context_status_t eps_bearer_context_status;
+    ogs_nas_device_properties_t device_properties;
+    ogs_nas_ue_request_type_t ue_request_type;
+    ogs_nas_paging_restriction_t paging_restriction;
+} ogs_nas_eps_control_plane_service_request_t;
+
+
+/*******************************************************
  * SERVICE REQUEST
  ******************************************************/
 
@@ -727,6 +761,32 @@ typedef struct ogs_nas_eps_service_reject_s {
     ogs_nas_tracking_area_identity_list_t forbidden_tai_for_the_list_of_forbidden_tracking_areas_for_roaming;
     ogs_nas_tracking_area_identity_list_t forbidden_tai_for_the_list_of_forbidden_tracking_areas_forregional_provision_of_service;
 } ogs_nas_eps_service_reject_t;
+
+
+/*******************************************************
+ * SERVICE ACCEPT
+ ******************************************************/
+#define OGS_NAS_EPS_SERVICE_ACCEPT_EPS_BEARER_CONTEXT_STATUS_PRESENT ((uint64_t)1<<0)
+#define OGS_NAS_EPS_SERVICE_ACCEPT_T3448_VALUE_PRESENT ((uint64_t)1<<1)
+#define OGS_NAS_EPS_SERVICE_ACCEPT_EPS_ADDITIONAL_REQUEST_RESULT_PRESENT ((uint64_t)1<<2)
+#define OGS_NAS_EPS_SERVICE_ACCEPT_FORBIDDEN_TAI_FOR_THE_LIST_OF_FORBIDDEN_TRACKING_AREAS_FOR_ROAMING_PRESENT ((uint64_t)1<<3)
+#define OGS_NAS_EPS_SERVICE_ACCEPT_FORBIDDEN_TAI_FOR_THE_LIST_OF_FORBIDDEN_TRACKING_AREAS_FORREGIONAL_PROVISION_OF_SERVICE_PRESENT ((uint64_t)1<<4)
+#define OGS_NAS_EPS_SERVICE_ACCEPT_EPS_BEARER_CONTEXT_STATUS_TYPE 0x57
+#define OGS_NAS_EPS_SERVICE_ACCEPT_T3448_VALUE_TYPE 0x6B
+#define OGS_NAS_EPS_SERVICE_ACCEPT_EPS_ADDITIONAL_REQUEST_RESULT_TYPE 0x37
+#define OGS_NAS_EPS_SERVICE_ACCEPT_FORBIDDEN_TAI_FOR_THE_LIST_OF_FORBIDDEN_TRACKING_AREAS_FOR_ROAMING_TYPE 0x1D
+#define OGS_NAS_EPS_SERVICE_ACCEPT_FORBIDDEN_TAI_FOR_THE_LIST_OF_FORBIDDEN_TRACKING_AREAS_FORREGIONAL_PROVISION_OF_SERVICE_TYPE 0x1E
+
+typedef struct ogs_nas_eps_service_accept_s {
+
+    /* Optional fields */
+    uint64_t presencemask;
+    ogs_nas_eps_bearer_context_status_t eps_bearer_context_status;
+    ogs_nas_gprs_timer_2_t t3448_value;
+    ogs_nas_eps_additional_request_result_t eps_additional_request_result;
+    ogs_nas_tracking_area_identity_list_t forbidden_tai_for_the_list_of_forbidden_tracking_areas_for_roaming;
+    ogs_nas_tracking_area_identity_list_t forbidden_tai_for_the_list_of_forbidden_tracking_areas_forregional_provision_of_service;
+} ogs_nas_eps_service_accept_t;
 
 
 /*******************************************************
@@ -1570,6 +1630,22 @@ typedef struct ogs_nas_eps_esm_status_s {
 } ogs_nas_eps_esm_status_t;
 
 
+/*******************************************************
+ * ESM DATA TRANSPORT
+ ******************************************************/
+#define OGS_NAS_EPS_ESM_DATA_TRANSPORT_RELEASE_ASSISTANCE_INDICATION_PRESENT ((uint64_t)1<<0)
+#define OGS_NAS_EPS_ESM_DATA_TRANSPORT_RELEASE_ASSISTANCE_INDICATION_TYPE 0xF0
+
+typedef struct ogs_nas_eps_esm_data_transport_s {
+    /* Mandatory fields */
+    ogs_nas_user_data_container_t user_data_container;
+
+    /* Optional fields */
+    uint64_t presencemask;
+    ogs_nas_release_assistance_indication_t release_assistance_indication;
+} ogs_nas_eps_esm_data_transport_t;
+
+
 typedef struct ogs_nas_emm_message_s {
     ogs_nas_emm_header_t h;
     union {
@@ -1583,8 +1659,10 @@ typedef struct ogs_nas_emm_message_s {
         ogs_nas_eps_tracking_area_update_accept_t tracking_area_update_accept;
         ogs_nas_eps_tracking_area_update_reject_t tracking_area_update_reject;
         ogs_nas_eps_extended_service_request_t extended_service_request;
+        ogs_nas_eps_control_plane_service_request_t control_plane_service_request;
         ogs_nas_eps_service_request_t service_request;
         ogs_nas_eps_service_reject_t service_reject;
+        ogs_nas_eps_service_accept_t service_accept;
         ogs_nas_eps_guti_reallocation_command_t guti_reallocation_command;
         ogs_nas_eps_authentication_request_t authentication_request;
         ogs_nas_eps_authentication_response_t authentication_response;
@@ -1628,6 +1706,7 @@ typedef struct ogs_nas_esm_message_s {
         ogs_nas_eps_bearer_resource_modification_reject_t bearer_resource_modification_reject;
         ogs_nas_eps_esm_information_response_t esm_information_response;
         ogs_nas_eps_esm_status_t esm_status;
+        ogs_nas_eps_esm_data_transport_t esm_data_transport;
     };
 } ogs_nas_esm_message_t;
 
