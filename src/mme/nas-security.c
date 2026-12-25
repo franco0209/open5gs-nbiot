@@ -169,6 +169,10 @@ int nas_eps_security_decode(mme_ue_t *mme_ue,
             ogs_warn("integrity algorithm is not defined");
             return OGS_ERROR;
         }
+        if (pkbuf->len < 2 + SHORT_MAC_SIZE) {
+            ogs_error("SERVICE REQUEST too short [%d]", pkbuf->len);
+            return OGS_ERROR;
+        }
 
         ogs_assert(ksi_and_sequence_number);
         estimated_sequence_number = 

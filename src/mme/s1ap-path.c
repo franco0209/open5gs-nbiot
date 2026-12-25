@@ -239,6 +239,7 @@ int s1ap_send_to_nas(enb_ue_t *enb_ue,
         }
         ogs_error("Not implemented(security header type:0x%x)",
                 sh->security_header_type);
+        ogs_pkbuf_free(nasbuf);
         enb_ue_remove(enb_ue);
         return OGS_ERROR;
     }
@@ -261,9 +262,17 @@ int s1ap_send_to_nas(enb_ue_t *enb_ue,
             mme_ue->mac_failed = 1;
         if (rv != OGS_OK) {
             ogs_error("nas_eps_security_decode failed()");
+            ogs_pkbuf_free(nasbuf);
             enb_ue_remove(enb_ue);
             return OGS_ERROR;
         }
+    }
+
+    if (nasbuf->len < sizeof(*h)) {
+        ogs_error("NAS PDU too short [%d]", nasbuf->len);
+        ogs_pkbuf_free(nasbuf);
+        enb_ue_remove(enb_ue);
+        return OGS_ERROR;
     }
 
     h = (ogs_nas_emm_header_t *)nasbuf->data;
