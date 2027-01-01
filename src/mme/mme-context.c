@@ -5286,13 +5286,26 @@ bool mme_enb_id_is_nbiot(uint32_t enb_id)
     return false;
 }
 
-/* El UE accede por un eNB marcado NB-IoT (R1) */
+/* El UE accede por NB-S1: su eNB esta en mme.nbiot.enb_id (R1), o el eNB
+ * declaro NB-IoT en la TA desde la que entra el UE (R14) */
 bool mme_enb_ue_is_nbiot(enb_ue_t *enb_ue)
 {
     mme_enb_t *enb = NULL;
+    int i;
+
     if (!enb_ue) return false;
     enb = mme_enb_find_by_id(enb_ue->enb_id);
-    return enb && enb->nbiot;
+    if (!enb) return false;
+    if (enb->nbiot) return true;
+
+    for (i = 0; i < enb->num_of_supported_ta_list; i++)
+        if (enb->supported_ta_nbiot[i] &&
+            enb->supported_ta_list[i].tac == enb_ue->saved.tai.tac &&
+            memcmp(&enb->supported_ta_list[i].plmn_id,
+                    &enb_ue->saved.tai.plmn_id, OGS_PLMN_ID_LEN) == 0)
+            return true;
+
+    return false;
 }
 
 bool mme_ue_is_nbiot(mme_ue_t *mme_ue)

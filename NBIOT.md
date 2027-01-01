@@ -3,10 +3,11 @@
 This repository is a fork of [Open5GS](https://github.com/open5gs/open5gs) **v2.7.5**
 (`7dfd9a39649700c24c22f1978ed7a35541a72cca`) that adds NB-IoT (NB-S1 mode) handling to the
 EPC. It is a research prototype developed for a paper on NB-IoT support in an open-source EPC.
-It is **not** a production release and has **not** been validated with a real NB-IoT module.
+It is **not** a production release. A SIM7000G attached over the air on 2026-12-16, through the OAI
+eNB, to an earlier version of this fork (the NB-IoT mark, the CP-CIoT announcement and the uplink
+probe described at the end). R11 to R14 have **not** been tried with a real module.
 
-The upstream `README.md` is unchanged. Everything specific to this fork lives on the
-`nbiot/v2.7.5` branch, one commit per requirement.
+The upstream `README.md` is unchanged. Everything specific to this fork is on the `main` branch.
 
 ## Scope
 
@@ -36,6 +37,7 @@ service request, header compression, and applying the extended DRX cycle to RAN 
 | R11 | User data in NAS, both ways: CONTROL PLANE SERVICE REQUEST, SERVICE ACCEPT and ESM DATA TRANSPORT, with the MME as the GTP-U endpoint towards the SGW (`mme.gtpu`) | Implemented, off by default, tested |
 | R12 | With R11: Attach, TAU and bearer messages without Initial Context Setup or E-RABs. The connection survives a TAU if the UE asks for it (*signalling active*) or was being paged | Implemented, tested |
 | R13 | With R11: Release assistance indication. The MME releases the connection as soon as the UE says that it has finished, or after the one answer that it expects (TS 24.301 §6.6.4.2). Downlink data that was waiting for the UE, also while it was in PSM, is delivered first | Implemented, tested |
+| R14 | Mark a tracking area as NB-IoT when the eNB declares it (*RAT-Type* in *Supported TAs*, S1 SETUP REQUEST and ENB CONFIGURATION UPDATE, TS 36.413 Release 13) | Implemented, tested |
 
 ## Configuration
 
@@ -57,9 +59,15 @@ mme:
     enabled: false     # R7: echo the Extended DRX parameters requested by the UE
 ```
 
-S1AP Release 10.5 eNBs cannot declare themselves NB-IoT, which is why the mark comes from the
-MME configuration. The NB-IoT behaviour of R2, R3, R4, R8 and R10 to R13 applies only to UEs that
-attach through a marked eNB.
+An eNB that declares a tracking area as NB-IoT needs no configuration (R14): the mark applies to
+the UEs that enter through that tracking area, so one eNB can serve LTE and NB-IoT cells with
+different TACs. `mme.nbiot.enb_id` is for eNBs that cannot declare it, such as those with S1AP
+Release 10.5, and marks all of their UEs. The NB-IoT behaviour of R2, R3, R4, R8 and R10 to R13
+applies only to UEs that attach through a marked eNB or tracking area.
+
+Since R14, an eNB that declares NB-IoT gets that behaviour even with none of the options above set.
+Enable `mme.gtpu` (R11) for such an eNB: R10 announces Control plane CIoT, and without R11 the MME
+cannot carry the data.
 
 ## User data over the control plane (R11 to R13)
 
@@ -103,7 +111,9 @@ Limits of that evidence:
 - T3422 and the Gy RAT type were not measured; see the table above.
 
 R11 to R13 were checked separately, against the whole core (MME, HSS, SGW, SMF, PCRF and UPF), with
-two tools of [NextGENBIoT](https://github.com/franco0209/NextGENBIoT):
+two tools of [NextGENBIoT](https://github.com/franco0209/NextGENBIoT). R14 is checked with both: the
+`declarado` test of the first (eNBs outside `mme.nbiot.enb_id`, one of them with an LTE and an
+NB-IoT tracking area) and the second with the list removed.
 
 - **`tools/nucleo-banco.py`, without radio.** An eNB and UEs built on pycrate, independent of this code.
   They check the integrity and order of everything that the MME sends, and that every ping (28 to 1500

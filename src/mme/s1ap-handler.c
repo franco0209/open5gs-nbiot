@@ -84,6 +84,26 @@ static bool served_tai_is_found(mme_enb_t *enb)
     return false;
 }
 
+/* RAT-Type, extension de cada Supported TA (TS 36.413, Rel-13) */
+static bool supported_ta_is_nbiot(S1AP_SupportedTAs_Item_t *item)
+{
+    int i;
+    S1AP_ProtocolExtensionContainer_8194P138_t *ext =
+        (S1AP_ProtocolExtensionContainer_8194P138_t *)item->iE_Extensions;
+
+    for (i = 0; ext && i < ext->list.count; i++) {
+        S1AP_SupportedTAs_Item_ExtIEs_t *ie = ext->list.array[i];
+
+        if (ie->id == S1AP_ProtocolIE_ID_id_RAT_Type &&
+            ie->extensionValue.present ==
+                S1AP_SupportedTAs_Item_ExtIEs__extensionValue_PR_RAT_Type &&
+            ie->extensionValue.choice.RAT_Type == S1AP_RAT_Type_nbiot)
+            return true;
+    }
+
+    return false;
+}
+
 void s1ap_handle_s1_setup_request(mme_enb_t *enb, ogs_s1ap_message_t *message)
 {
     char buf[OGS_ADDRSTRLEN];
@@ -211,6 +231,11 @@ void s1ap_handle_s1_setup_request(mme_enb_t *enb, ogs_s1ap_message_t *message)
                 ogs_plmn_id_mnc(&enb->supported_ta_list
                     [enb->num_of_supported_ta_list].plmn_id),
                 enb->supported_ta_list[enb->num_of_supported_ta_list].tac);
+            enb->supported_ta_nbiot[enb->num_of_supported_ta_list] =
+                supported_ta_is_nbiot(SupportedTAs_Item);
+            if (enb->supported_ta_nbiot[enb->num_of_supported_ta_list])
+                ogs_info("eNB-S1 TAC[%d] declared NB-IoT",
+                    enb->supported_ta_list[enb->num_of_supported_ta_list].tac);
             enb->num_of_supported_ta_list++;
         }
     }
@@ -354,6 +379,11 @@ void s1ap_handle_enb_configuration_update(
                     ogs_plmn_id_mnc(&enb->supported_ta_list
                         [enb->num_of_supported_ta_list].plmn_id),
                     enb->supported_ta_list[enb->num_of_supported_ta_list].tac);
+                enb->supported_ta_nbiot[enb->num_of_supported_ta_list] =
+                    supported_ta_is_nbiot(SupportedTAs_Item);
+                if (enb->supported_ta_nbiot[enb->num_of_supported_ta_list])
+                    ogs_info("eNB-S1 TAC[%d] declared NB-IoT",
+                        enb->supported_ta_list[enb->num_of_supported_ta_list].tac);
                 enb->num_of_supported_ta_list++;
             }
         }

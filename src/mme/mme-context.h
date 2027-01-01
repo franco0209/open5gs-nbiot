@@ -278,6 +278,8 @@ typedef struct mme_enb_s {
 
     int             num_of_supported_ta_list;
     ogs_eps_tai_t   supported_ta_list[OGS_MAX_NUM_OF_SUPPORTED_TA];
+    /* RAT-Type NB-IoT declarado por el eNB en cada TA (TS 36.413, Rel-13) */
+    bool            supported_ta_nbiot[OGS_MAX_NUM_OF_SUPPORTED_TA];
 
     ogs_pkbuf_t     *s1_reset_ack; /* Reset message */
 
