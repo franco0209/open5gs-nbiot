@@ -176,6 +176,7 @@ int s1ap_send_to_nas(enb_ue_t *enb_ue,
     uint32_t previous_count = 0;
     int previous_mac_failed = 0;
     bool verified = false; /* este mensaje ha superado la integridad */
+    bool bad_mac = false;  /* lleva una firma que no es la suya */
     ogs_assert(nasPdu);
 
     if (nasPdu->size == 0) {
@@ -249,6 +250,7 @@ int s1ap_send_to_nas(enb_ue_t *enb_ue,
         previous_mac_failed = mme_ue->mac_failed;
         mme_ue->mac_failed = 0;
         rv = nas_eps_security_decode(mme_ue, security_header_type, nasbuf);
+        bad_mac = mme_ue->mac_failed;
         verified = security_header_type.integrity_protected &&
             !security_header_type.new_security_context &&
             mme_ue->security_context_available &&
@@ -265,6 +267,19 @@ int s1ap_send_to_nas(enb_ue_t *enb_ue,
             ogs_pkbuf_free(nasbuf);
             enb_ue_remove(enb_ue);
             return OGS_ERROR;
+        }
+        /* TS 24.301 4.4.4.3: descifrado con una cuenta o unas claves que no
+         * son, sale basura; leerla soltaba la conexion del UE, y bastaba
+         * repetirle un mensaje */
+        if (bad_mac && security_header_type.ciphered &&
+                mme_ue->selected_enc_algorithm &&
+                procedureCode == S1AP_ProcedureCode_id_uplinkNASTransport) {
+            ogs_warn("[%s] Ciphered NAS message not verified: discarded",
+                    mme_ue->imsi_bcd);
+            mme_ue->ul_count.i32 = previous_count;
+            mme_ue->mac_failed = previous_mac_failed;
+            ogs_pkbuf_free(nasbuf);
+            return OGS_OK;
         }
     }
 
@@ -340,6 +355,17 @@ int s1ap_send_to_nas(enb_ue_t *enb_ue,
             ogs_error("No UE Context");
             ogs_pkbuf_free(nasbuf);
             return OGS_ERROR;
+        }
+        /* TS 24.301 4.4.4.3: con seguridad, un mensaje de sesion que no supera
+         * la integridad no se atiende, ni mueve la cuenta del UE (4.4.3.2).
+         * Con EIA0 no hay nada que comprobar. */
+        if (mme_ue->selected_int_algorithm && !verified) {
+            ogs_warn("[%s] ESM message not verified: discarded",
+                    mme_ue->imsi_bcd);
+            mme_ue->ul_count.i32 = previous_count;
+            mme_ue->mac_failed = previous_mac_failed;
+            ogs_pkbuf_free(nasbuf);
+            return OGS_OK;
         }
         if (nasbuf->len >= 3 && nasbuf->data[2] == 0xeb &&
             !mme_cp_enabled(enb_ue) &&
