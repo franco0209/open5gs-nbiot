@@ -90,12 +90,30 @@ UE <--ESM DATA TRANSPORT (NAS)--> eNB <--S1AP--> MME <--GTP-U--> SGW-U <--GTP-U-
 
 The code is in `src/mme/cp-ciot.c`.
 
-## Fix to stock Open5GS
+## Fixes to stock Open5GS
+
+These apply to every UE, not only to NB-IoT.
 
 **A SERVICE REQUEST shorter than its 4 bytes no longer stops the MME.** It hit an assertion in the
 NAS decoder or, if the MME knew the UE, in the integrity check. No valid integrity was needed. The MME
 now discards the message, and also any other one too short for its header, which it read past the end.
-This applies to every UE, not only to NB-IoT.
+
+**A registered UE can no longer stop the core with one message.** Backported from the Open5GS `main`
+branch, not yet in a release when this was done (except the packet filter, in v2.7.7):
+
+| Message | What stopped | Upstream commit |
+|---|---|---|
+| DEACTIVATE EPS BEARER CONTEXT ACCEPT that nobody asked for | MME | `cb095c116` |
+| ACTIVATE DEDICATED EPS BEARER CONTEXT ACCEPT or REJECT that nobody asked for | MME | `c52227704` |
+| BEARER RESOURCE MODIFICATION REQUEST with a packet filter cut short | SMF | `3c8178cff` |
+| BEARER RESOURCE MODIFICATION REQUEST with an empty packet filter | MME | `0dab48457` |
+
+**Session management (ESM) messages that fail the integrity check are discarded** (TS 24.301
+§4.4.4.3), and they do not move the uplink NAS count. Before, the MME acted on them: a PDN DISCONNECT
+REQUEST in clear text closed the UE's data connection. With EIA0 there is nothing to check.
+
+**A replayed ciphered message no longer releases the UE's connection.** Deciphered with the wrong count
+it turned into garbage, and the MME released the S1 context. It is now discarded.
 
 ## Verification
 
@@ -120,8 +138,9 @@ NB-IoT tracking area) and the second with the list removed.
   bytes) comes back unchanged. They also check what must be rejected without the real UE noticing: bad
   integrity, replays, unknown UEs. Then come about 2,300 NAS messages cut at every byte, about 9,000
   altered ones, most of them correctly signed, and more than 60,000 random GTP-U packets. Run with EEA0
-  and EEA2, and with every daemon built with AddressSanitizer: no memory error in these tests. They leave
-  out the messages that trigger the limits below.
+  and EEA2, and with every daemon built with AddressSanitizer: no memory error in these tests. The
+  `sinfirma`, `sueltos` and `filtro` tests cover the fixes to stock Open5GS (`sueltos` also sends every
+  session message type), and the random messages include them.
 - **`tools/ue-avisos.py`, with a complete eNB** and simulated NB-IoT UEs that sleep. The network pings
   them, the MME pages them, and they return the ping over the control plane. With good
   signal every ping comes back, with 1 to 20 UEs at once (60 out of 60 with 20).
@@ -141,12 +160,8 @@ NB-IoT tracking area) and the second with the list removed.
   [NextGENBIoT](https://github.com/franco0209/NextGENBIoT) does page.
 - **Downlink data for a UE that missed all its pagings waits until the UE itself transmits.** The SGW
   keeps the packet and does not ask for another paging until it is delivered. This is how Open5GS works.
-- **The MME acts on session management (ESM) messages that fail the integrity check**, or that carry
-  none. A PDN DISCONNECT REQUEST like that closes the UE's data connection. This is how stock Open5GS
-  works, and it is not fixed here. ESM DATA TRANSPORT (R11) is checked.
-- **A registered UE can still stop the core** with one message. A DEACTIVATE EPS BEARER CONTEXT ACCEPT that nobody asked for stops the MME (`mme_gtp_send_delete_bearer_response()` asserts), and
-  a BEARER RESOURCE MODIFICATION REQUEST with a packet filter cut short stops the SMF
-  (`ogs_gtp2_parse_tft()`). Both come from stock Open5GS and are not fixed here.
+- The SGW-C does not answer a Release Access Bearers Request for a UE with no PDN connection left (it
+  disconnected the last one); the MME sends it again and gives up. This is how stock Open5GS works.
 - An ATTACH REQUEST from a UE that is already registered and connected can leave one bearer context
   unreleased in the MME. This also happens on stock Open5GS. When the MME is then shut down,
   AddressSanitizer reports a use after free.
